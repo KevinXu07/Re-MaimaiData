@@ -145,8 +145,8 @@ class MainActivity : AppCompatActivity() {
     private fun checkDataUpdate() {
         MaimaiDataRequests.fetchDataUpdateInfo().subscribe({ dataUpdate ->
             isUpdateChecked = true
-            if (!dataUpdate.dataVersion3.isNullOrBlank()
-                && SpUtil.getDataVersion() < dataUpdate.dataVersion3!!
+            if (!dataUpdate.dataVersion4.isNullOrBlank()
+                && SpUtil.getDataVersion() < dataUpdate.dataVersion4!!
             ) {
                 MaterialDialog.Builder(this)
                     .title(this@MainActivity.getString(R.string.maimai_data_data_update_title))
@@ -154,7 +154,7 @@ class MainActivity : AppCompatActivity() {
                         String.format(
                             this@MainActivity.getString(R.string.maimai_data_data_update_info),
                             SpUtil.getDataVersion(),
-                            dataUpdate.dataVersion3
+                            dataUpdate.dataVersion4
                         )
                     ).positiveText(R.string.maimai_data_update_download)
                     .negativeText(R.string.common_cancel).onPositive { _, which ->
@@ -231,7 +231,7 @@ class MainActivity : AppCompatActivity() {
                 .content(getString(R.string.maimai_data_start_download)).cancelable(false).show()
         downloadTask =
             DownloadTask.Builder(
-                appUpdateModel.dataUrl3!!,
+                appUpdateModel.dataUrl4!!,
                 filesDir.path,
                 "songdata.json"
             )
@@ -263,7 +263,7 @@ class MainActivity : AppCompatActivity() {
                         AppDataBase.getInstance().songWithChartDao()
                     ).updateDatabase(data)
                     if (result) {
-                        SpUtil.setDataVersion(appUpdateModel.dataVersion3!!)
+                        SpUtil.setDataVersion(appUpdateModel.dataVersion4!!)
                     }
                 }
             }

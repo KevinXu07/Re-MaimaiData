@@ -47,6 +47,7 @@
     <string name="dx2023">舞萌DX 2023</string>
     <string name="dx2024">舞萌DX 2024</string>
     <string name="dx2025">舞萌DX 2025</string>
+    <string name="dx2026">舞萌DX 2026</string>
 
     <string name="song_alias">歌曲别名</string>
     <string name="artist">ARTIST</string>
@@ -168,7 +169,7 @@
     <string name="settings_difficulty_pick">选择难度</string>
     <string name="single_rating_calculator">计算单曲rating</string>
     <string name="rating_sheet_desc_1">单曲rating = 歌曲定数 x 系数 x 达成率(取整，不计小数)</string>
-    <string name="rating_sheet_desc_2">歌曲rating = 15个最高单曲rating(舞萌2025分类) + 35个最高单曲rating(舞萌2025以外分类)</string>
+    <string name="rating_sheet_desc_2">歌曲rating = 15个最高单曲rating(舞萌2026分类) + 35个最高单曲rating(舞萌2026以外分类)</string>
     <string name="song_level_hint">定数</string>
     <string name="song_achievement_hint">达成率</string>
     <string name="single_rating_result">单曲 rating：%1$d</string>
