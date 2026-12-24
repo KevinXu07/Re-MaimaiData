@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kevinxu.remaidata.data.model.ChartType
@@ -20,14 +19,13 @@ import com.kevinxu.remaidata.ui.components.Choice
 import com.kevinxu.remaidata.ui.components.ChoiceFlow
 import com.kevinxu.remaidata.ui.components.Num
 import com.kevinxu.remaidata.ui.components.PrimaryButton
-import com.kevinxu.remaidata.ui.components.PageMargin
 import com.kevinxu.remaidata.ui.components.QuietButton
 import com.kevinxu.remaidata.ui.components.RangePicker
+import com.kevinxu.remaidata.ui.components.Sheet
 import com.kevinxu.remaidata.ui.components.formatDs
 import com.kevinxu.remaidata.ui.theme.Mai
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import kotlin.math.roundToInt
 
 /** [onChange] takes a transform of the latest filter, so quick successive edits never overwrite each other. */
@@ -38,13 +36,7 @@ fun FilterSheet(
     onChange: ((SongFilter) -> SongFilter) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    OverlayBottomSheet(
-        show = show,
-        backgroundColor = Mai.palette.sheet,
-        cornerRadius = 16.dp,
-        insideMargin = DpSize(PageMargin, 0.dp),
-        onDismissRequest = onDismiss,
-    ) {
+    Sheet(show, onDismiss) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
             Column(Modifier.weight(1f, fill = false).heightIn(max = 540.dp).verticalScroll(rememberScrollState())) {
                 Label("排序", top = 0.dp)

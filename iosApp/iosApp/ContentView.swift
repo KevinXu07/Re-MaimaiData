@@ -15,7 +15,7 @@ struct ContentView: View {
         ZStack {
             // Same as the launch screen, for the moment before Compose draws its first frame.
             Color("LaunchBackground")
-            Image("SplashIcon")
+            Image(decorative: "SplashIcon")
             ComposeView()
         }
         .ignoresSafeArea(.keyboard) // Compose handles the keyboard itself

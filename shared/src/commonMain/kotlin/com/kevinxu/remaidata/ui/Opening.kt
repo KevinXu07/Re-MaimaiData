@@ -51,13 +51,12 @@ private const val CORNER = 0.183f
 
 /*
  * The timeline in milliseconds. The icon draws back like something about to jump, then grows ever faster until
- * its edges shoot off the screen. The content comes along on a curve of its own: carried a little too far by the
- * same push, it springs back into place.
+ * its edges shoot off the screen. The content grows along with it but slows down, so that it has reached its
+ * place when the edges are gone and nothing moves after that.
  */
 private const val GROW_FROM = 220f
-private const val GROW_TO = 680f
-private const val LAND_FROM = 570f
-private const val END = 1060f
+private const val LAND_FROM = 560f
+private const val END = 680f
 
 /** How small the icon gets before it grows. */
 private const val DRAWN_BACK = 0.76f
@@ -101,7 +100,7 @@ fun Opening(ready: Boolean, onOpened: () -> Unit, content: @Composable () -> Uni
         if (ready) {
             Box(
                 Modifier.fillMaxSize().graphicsLayer {
-                    val scale = lerp(0.78f, 1f, LandEasing.transform(fraction(time.value, LAND_FROM, END)))
+                    val scale = lerp(0.86f, 1f, LandEasing.transform(fraction(time.value, LAND_FROM, END)))
                     scaleX = scale
                     scaleY = scale
                 },
@@ -140,9 +139,9 @@ fun Opening(ready: Boolean, onOpened: () -> Unit, content: @Composable () -> Uni
 }
 
 private val GrowEasing = CubicBezierEasing(0.7f, 0f, 0.9f, 0.35f)
-private val LandEasing = CubicBezierEasing(0.3f, 1.5f, 0.6f, 1f)
+private val LandEasing = CubicBezierEasing(0.2f, 0.5f, 0.4f, 1f)
 
-private fun growth(time: Float): Float = GrowEasing.transform(fraction(time, GROW_FROM, GROW_TO))
+private fun growth(time: Float): Float = GrowEasing.transform(fraction(time, GROW_FROM, END))
 
 /** How far [value] is on its way from [start] to [end]. */
 private fun fraction(value: Float, start: Float, end: Float): Float = ((value - start) / (end - start)).coerceIn(0f, 1f)

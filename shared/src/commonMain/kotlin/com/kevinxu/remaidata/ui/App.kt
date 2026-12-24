@@ -6,8 +6,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -20,7 +24,11 @@ import com.kevinxu.remaidata.AppGraph
 import com.kevinxu.remaidata.LocalAppGraph
 import com.kevinxu.remaidata.ui.detail.CoverViewerScreen
 import com.kevinxu.remaidata.ui.detail.SongDetailScreen
+import com.kevinxu.remaidata.ui.main.LocalSystemBar
 import com.kevinxu.remaidata.ui.main.MainScreen
+import com.kevinxu.remaidata.ui.main.SystemBarState
+import com.kevinxu.remaidata.ui.main.SystemBottomBar
+import com.kevinxu.remaidata.ui.main.hasSystemBottomBar
 import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Navigator
 import com.kevinxu.remaidata.ui.navigation.Route
@@ -61,15 +69,25 @@ fun App(appVersion: String) {
     }
 
     val toaster = remember { Toaster() }
+    val systemBar = remember { SystemBarState() }
+    var opened by rememberSaveable { mutableStateOf(false) }
 
     CompositionLocalProvider(
         LocalAppGraph provides graph,
         LocalAppVersion provides appVersion,
         LocalToaster provides toaster,
+        LocalSystemBar provides systemBar,
     ) {
         AppTheme(themeMode = settings.themeMode) {
             Box(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface)) {
-                Opening(ready, onOpened = { graph.opened.complete(Unit) }) { AppNavHost() }
+                Opening(
+                    ready = ready,
+                    onOpened = {
+                        opened = true
+                        graph.opened.complete(Unit)
+                    },
+                ) { AppNavHost() }
+                if (ready && hasSystemBottomBar) SystemBottomBar(systemBar, opened, Modifier.align(Alignment.BottomCenter))
                 ToastHost(toaster)
             }
         }

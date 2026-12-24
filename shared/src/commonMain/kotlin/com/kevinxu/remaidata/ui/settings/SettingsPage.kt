@@ -47,7 +47,6 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 @Composable
@@ -243,17 +242,9 @@ private fun DrawScope.miniature(colors: Palette) {
 
 @Composable
 private fun LogoutDialog(show: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    OverlayDialog(
-        show = show,
-        title = "退出登录",
-        summary = "本机的成绩会删除，重新登录后再同步",
-        backgroundColor = Mai.palette.sheet,
-        onDismissRequest = onDismiss,
-    ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QuietButton("取消", onDismiss, Modifier.weight(1f))
-            PrimaryButton("退出", onConfirm, Modifier.weight(1f))
-        }
+    Question(show, "退出登录", "本机的成绩会删除，重新登录后再同步", onDismiss) {
+        QuietButton("取消", onDismiss, Modifier.weight(1f))
+        PrimaryButton("退出", onConfirm, Modifier.weight(1f))
     }
 }
 

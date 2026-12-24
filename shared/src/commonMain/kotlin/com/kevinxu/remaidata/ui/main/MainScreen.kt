@@ -31,6 +31,7 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
@@ -51,9 +52,18 @@ fun MainScreen() {
         onBackCompleted = { tabs.select(Tab.Songs) },
     )
 
-    val backdrop = rememberPageBackdrop()
+    val backdrop = if (hasSystemBottomBar) null else rememberPageBackdrop()
+    if (hasSystemBottomBar) LinkSystemBar(tabs)
 
-    Scaffold(bottomBar = { BottomBar(backdrop, tabs.selected, tabs::nearness, tabs::select) }) { inner ->
+    Scaffold(
+        bottomBar = {
+            if (hasSystemBottomBar) {
+                Spacer(Modifier.height(systemBarHeight()))
+            } else {
+                BottomBar(backdrop, tabs.selected, tabs::nearness, tabs::select)
+            }
+        },
+    ) { inner ->
         Box(Modifier.fillMaxSize().then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier).imePadding()) {
             HorizontalPager(
                 state = pagerState,
@@ -79,6 +89,19 @@ fun MainScreen() {
             onDismiss = { browser.showFilter = false },
         )
         DataUpdateDialog(pendingUpdate) { graph.pendingDataUpdate.value = null }
+    }
+}
+
+@Composable
+private fun LinkSystemBar(tabs: TabState) {
+    val bar = LocalSystemBar.current
+    val transition = LocalNavTransitionScope.current
+    val selected = tabs.selected
+    SideEffect { bar.selected = selected }
+    DisposableEffect(bar, tabs, transition) {
+        bar.onSelect = tabs::select
+        bar.covered = { transition.relativeDepth }
+        onDispose { bar.covered = { 1f } }
     }
 }
 
