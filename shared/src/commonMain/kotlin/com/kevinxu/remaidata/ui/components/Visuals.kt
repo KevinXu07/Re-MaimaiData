@@ -2,12 +2,11 @@ package com.kevinxu.remaidata.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -18,6 +17,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.network.HttpException
+import coil3.request.ImageRequest
 import com.kevinxu.remaidata.data.model.GameVersion
 import com.kevinxu.remaidata.data.model.Song
 import com.kevinxu.remaidata.resources.Res
@@ -49,32 +51,30 @@ import kotlin.math.roundToInt
 
 private val Desaturated = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
-/** Song jacket. The [large] one shows the small jacket, usually cached already, until it has loaded. */
-@Composable
-fun SongCover(
-    song: Song,
-    modifier: Modifier = Modifier,
-    radius: Dp = 6.dp,
-    large: Boolean = false,
-    dimmed: Boolean = false,
-) {
-    Box(modifier.clip(RoundedCornerShape(radius)).background(Mai.palette.fill)) {
-        Jacket(song.coverUrl, song.largeCoverUrl, dimmed)
-        if (large) Jacket(song.largeCoverUrl, null, dimmed)
-    }
-}
+/** Jackets Diving-Fish has answered 404 for in this session, so that they are not asked for on every scroll. */
+private val missingCovers = mutableStateSetOf<String>()
 
+/** Song jacket. Shows whatever size of it is in memory, such as the one from a list, until the right one is ready. */
 @Composable
-private fun Jacket(url: String, fallback: String?, dimmed: Boolean) {
-    var failed by remember(url) { mutableStateOf(false) }
+fun SongCover(song: Song, modifier: Modifier = Modifier, radius: Dp = 6.dp, dimmed: Boolean = false) {
+    val context = LocalPlatformContext.current
+    var failed by remember(song.coverUrl) { mutableStateOf(false) }
+    val url = if (failed || song.coverUrl in missingCovers) song.officialCoverUrl else song.coverUrl
     AsyncImage(
-        model = if (failed && fallback != null) fallback else url,
+        model = remember(url, context) {
+            ImageRequest.Builder(context).data(url).placeholderMemoryCacheKey(url).build()
+        },
         contentDescription = null,
-        onError = { failed = true },
+        onError = { error ->
+            if (url == song.coverUrl) {
+                failed = true
+                if ((error.result.throwable as? HttpException)?.response?.code == 404) missingCovers += url
+            }
+        },
         contentScale = ContentScale.Crop,
         colorFilter = if (dimmed) Desaturated else null,
         alpha = if (dimmed) 0.35f else 1f,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.clip(RoundedCornerShape(radius)).background(Mai.palette.fill),
     )
 }
 

@@ -157,7 +157,6 @@ private fun Header(song: Song) {
         Row {
             SongCover(
                 song = song,
-                large = true,
                 radius = 8.dp,
                 modifier = Modifier
                     .size(128.dp)

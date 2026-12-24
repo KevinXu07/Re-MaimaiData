@@ -73,12 +73,16 @@ data class Song(
     val isBuddy: Boolean,
     val aliases: List<String>,
     val charts: List<Chart>,
+    /** Song whose jacket Diving-Fish has: this one, or the original a utage chart is based on. */
+    val jacketId: Int = id,
 ) {
     val isUtage: Boolean get() = genre == Genre.UTAGE
 
-    val coverUrl: String get() = "https://maimaidx.jp/maimai-mobile/img/Music/$imageUrl"
+    /** Fast from China, but lags behind on songs that have just come out. */
+    val coverUrl: String get() = "https://www.diving-fish.com/covers/${jacketId.toString().padStart(5, '0')}.png"
 
-    val largeCoverUrl: String get() = "https://www.diving-fish.com/covers/${id.toString().padStart(5, '0')}.png"
+    /** Has every song, in a smaller size and often very slow to reach from China. */
+    val officialCoverUrl: String get() = "https://maimaidx.jp/maimai-mobile/img/Music/$imageUrl"
 
     val maxDs: Double get() = charts.maxOfOrNull { it.ds } ?: 0.0
 

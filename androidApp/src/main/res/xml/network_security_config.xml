@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!--
+        The jacket server leaves its intermediate certificate out of the handshake. iOS fetches the
+        missing one by itself, Android does not and refuses the connection, so it is bundled here.
+        Expires 2029-06-23; replace it if the site moves to another issuer.
+    -->
+    <domain-config>
+        <domain includeSubdomains="false">maimaidx.jp</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/globalsign_gcc_r46_ov_tls_ca_2025" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

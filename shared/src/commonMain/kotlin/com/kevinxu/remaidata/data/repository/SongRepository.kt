@@ -25,6 +25,12 @@ class SongLibrary(val songs: List<Song>, val dataVersion: String) {
     val maxNotes: Int = songs.maxOfOrNull { s -> s.charts.maxOfOrNull { it.notes.total } ?: 0 } ?: 0
 }
 
+/** Diving-Fish lacks the jackets of most utage charts, which are nearly always those of the original song. */
+internal fun List<Song>.withSharedJackets(): List<Song> {
+    val originals = filterNot { it.isUtage }.associate { it.imageUrl to it.id }
+    return map { song -> if (song.isUtage) song.copy(jacketId = originals[song.imageUrl] ?: song.id) else song }
+}
+
 class SongRepository(
     private val api: MaimaiApi,
     private val files: FileStore,
@@ -80,7 +86,7 @@ class SongRepository(
     }
 
     private suspend fun parse(raw: String, version: String): SongLibrary = withContext(Dispatchers.Default) {
-        val songs = AppJson.decodeFromString<List<SongDto>>(raw).map { it.toSong() }
+        val songs = AppJson.decodeFromString<List<SongDto>>(raw).map { it.toSong() }.withSharedJackets()
         SongLibrary(songs.sortedWith(compareBy<Song> { it.isUtage }.thenByDescending { it.id }), version)
     }
 

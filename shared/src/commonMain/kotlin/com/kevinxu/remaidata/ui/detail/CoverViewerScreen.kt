@@ -93,7 +93,6 @@ fun CoverViewerScreen(songId: Int) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 SongCover(
                     song = song,
-                    large = true,
                     radius = 0.dp,
                     modifier = Modifier
                         .fillMaxWidth()
