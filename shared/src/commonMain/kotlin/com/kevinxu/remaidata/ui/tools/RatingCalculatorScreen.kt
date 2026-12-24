@@ -37,7 +37,7 @@ fun RatingCalculatorScreen() {
     val targetValue = target.toIntOrNull() ?: 0
     val targets = remember(targetValue) { Rating.targets(targetValue) }
 
-    SubPage("Rating 计算") {
+    SubPage("Rating 计算", maxWidth = FormWidth) {
         item(key = "single") {
             Column(Modifier.padding(horizontal = PageMargin).padding(top = 12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {

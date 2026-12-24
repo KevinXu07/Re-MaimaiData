@@ -4,8 +4,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -42,7 +44,7 @@ fun ScoresPage(bottomInset: Dp) {
     if (settings.token == null) {
         EmptyNote(
             title = "登录后查看成绩",
-            modifier = Modifier.statusBarsPadding(),
+            modifier = Modifier.statusBarsPadding().padding(pagePadding()),
             message = "Rating、单曲成绩和完成度都来自水鱼查分器。",
         ) { PrimaryButton("登录水鱼", { navigator.push(Route.Login) }, Modifier.width(160.dp)) }
     } else {
@@ -80,13 +82,18 @@ private fun SignedIn(bottomInset: Dp) {
         refreshTextStyle = TextStyle(Brush.linearGradient(listOf(Mai.palette.sub, Mai.palette.sub)), fontSize = 14.sp),
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
     ) {
-        LazyColumn(Modifier.fillMaxSize().overScrollVertical(), contentPadding = PaddingValues(bottom = bottomInset + 8.dp)) {
+        val wide = isWide()
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(rowColumns()),
+            modifier = Modifier.fillMaxSize().overScrollVertical(),
+            contentPadding = pagePadding(bottom = bottomInset + 8.dp),
+        ) {
             val profile = player?.data?.profile
             if (best == null || profile == null) {
-                item(key = "empty") { EmptyNote(if (syncing) "正在同步成绩" else "还没有成绩") }
-                return@LazyColumn
+                item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyNote(if (syncing) "正在同步成绩" else "还没有成绩") }
+                return@LazyVerticalGrid
             }
-            item(key = "total") {
+            item(key = "total", span = { GridItemSpan(maxLineSpan) }) {
                 Row(Modifier.padding(horizontal = PageMargin).padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
                     Column(Modifier.weight(1f)) {
                         Text(profile.nickname.ifBlank { profile.username }, fontSize = 15.sp, color = Mai.palette.sub, maxLines = 1)
@@ -104,17 +111,20 @@ private fun SignedIn(bottomInset: Dp) {
                     }
                 }
             }
+            val list = if (showNew) best.new else best.old
+            val floor = @Composable { modifier: Modifier ->
+                Floor(list, Best50.size(showNew), modifier) { navigator.push(Route.Suggestions) }
+            }
             stickyHeader(key = "halves") {
-                Row(
-                    Modifier.fillMaxWidth().background(Mai.palette.page).padding(horizontal = PageMargin).padding(top = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
-                ) {
-                    TotalTab("旧版本", best.oldTotal, !showNew) { showNew = false }
-                    TotalTab("新版本", best.newTotal, showNew) { showNew = true }
+                Row(Modifier.fillMaxWidth().background(Mai.palette.page).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).padding(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        TotalTab("旧版本", best.oldTotal, !showNew) { showNew = false }
+                        TotalTab("新版本", best.newTotal, showNew) { showNew = true }
+                    }
+                    if (wide) floor(Modifier.weight(1f))
                 }
             }
-            val list = if (showNew) best.new else best.old
-            item(key = "floor") { Floor(list, Best50.size(showNew)) { navigator.push(Route.Suggestions) } }
+            if (!wide) item(key = "floor") { floor(Modifier) }
             itemsIndexed(list, key = { _, r -> "${r.songId}-${r.levelIndex}" }, contentType = { _, _ -> "record" }) { index, record ->
                 RecordRow(index + 1, record, library?.byId?.get(record.songId), Modifier.animateItem()) {
                     navigator.push(Route.SongDetail(record.songId, record.levelIndex))
@@ -126,10 +136,10 @@ private fun SignedIn(bottomInset: Dp) {
 
 /** What a chart has to score to count towards this list, and the way to the charts that could. */
 @Composable
-private fun Floor(list: List<Record>, size: Int, onSuggest: () -> Unit) {
+private fun Floor(list: List<Record>, size: Int, modifier: Modifier, onSuggest: () -> Unit) {
     val text = if (list.size < size) "还差 ${size - list.size} 首满 $size 首" else "单曲超过 ${list.last().rating} 可以涨分"
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onSuggest).heightIn(min = 46.dp).padding(horizontal = PageMargin),
+        modifier.fillMaxWidth().clickable(onClick = onSuggest).heightIn(min = 46.dp).padding(horizontal = PageMargin),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, fontSize = 13.sp, color = Mai.palette.sub, modifier = Modifier.weight(1f))

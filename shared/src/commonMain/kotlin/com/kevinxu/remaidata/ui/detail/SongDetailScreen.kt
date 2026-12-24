@@ -9,8 +9,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -19,6 +23,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +56,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Favorites
 import top.yukonga.miuix.kmp.icon.extended.FavoritesFill
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 import kotlin.math.abs
 
 /** [initialChart] is the chart index to open with; null picks the hardest one up to Master. */
@@ -80,16 +87,10 @@ fun SongDetailScreen(songId: Int, initialChart: Int?) {
     val stat = statsMap[songId]?.getOrNull(chart.index)
     val tabs = remember(song) { song.charts.map { DifficultyTab(it.difficulty, it.level) } }
 
-    val listState = rememberLazyListState()
-    SubPage(
-        title = song.title,
-        titleAlpha = {
-            if (listState.firstVisibleItemIndex > 0) 1f else ((listState.firstVisibleItemScrollOffset - 120) / 160f).coerceIn(0f, 1f)
-        },
-        listState = listState,
-        actions = { FavoriteButton(songId in settings.favorites) { graph.settings.toggleFavorite(songId) } },
-    ) {
-        item(key = "header") { Header(song) }
+    val favorite: @Composable RowScope.() -> Unit = {
+        FavoriteButton(songId in settings.favorites) { graph.settings.toggleFavorite(songId) }
+    }
+    val chartItems: LazyListScope.() -> Unit = {
         stickyHeader(key = "tabs") {
             Box(Modifier.background(Mai.palette.page).padding(vertical = 8.dp)) {
                 DifficultyTabs(tabs, song.charts.indexOf(chart), onSelect = { selected = it })
@@ -100,8 +101,62 @@ fun SongDetailScreen(songId: Int, initialChart: Int?) {
         item(key = "notes") { NoteCounts(song, chart) }
         if (!chart.isUtage) item(key = "table") { RatingTable(song, chart, best) }
         if (stat?.cnt != null) item(key = "stats") { Statistics(chart, stat, record) }
+    }
+
+    if (isWide()) {
+        SideBySide(song, favorite, chartItems)
+        return
+    }
+    val listState = rememberLazyListState()
+    SubPage(
+        title = song.title,
+        titleAlpha = {
+            if (listState.firstVisibleItemIndex > 0) 1f else ((listState.firstVisibleItemScrollOffset - 120) / 160f).coerceIn(0f, 1f)
+        },
+        listState = listState,
+        actions = favorite,
+    ) {
+        item(key = "header") { Header(song) }
+        chartItems()
         // Last, because popular songs have dozens of aliases.
         if (song.aliases.isNotEmpty()) item(key = "aliases") { Aliases(song.aliases) }
+    }
+}
+
+/** The song on the left and its charts on the right, each scrolling by itself. */
+@Composable
+private fun SideBySide(song: Song, actions: @Composable RowScope.() -> Unit, chartItems: LazyListScope.() -> Unit) {
+    val direction = LocalLayoutDirection.current
+    val outer = pagePadding(BoardWidth)
+    val start = outer.calculateStartPadding(direction)
+    val songWidth = (pageWidth() * 0.36f).coerceIn(260.dp, 360.dp)
+    val songScroll = rememberScrollState()
+    val density = LocalDensity.current
+    SubPageFrame(
+        title = song.title,
+        // The name is below the jacket, which is about as tall as this column is wide.
+        titleAlpha = { ((songScroll.value - with(density) { songWidth.toPx() }) / 160f).coerceIn(0f, 1f) },
+        actions = actions,
+    ) {
+        Row(Modifier.fillMaxWidth().weight(1f)) {
+            Column(
+                Modifier.width(start + songWidth).fillMaxHeight().overScrollVertical().verticalScroll(songScroll)
+                    .padding(start = start, bottom = subPageBottom()),
+            ) {
+                Column(Modifier.padding(horizontal = PageMargin).padding(top = 8.dp)) {
+                    Jacket(song, Modifier.fillMaxWidth().aspectRatio(1f))
+                    Spacer(Modifier.height(18.dp))
+                    Names(song)
+                    Facts(song)
+                }
+                if (song.aliases.isNotEmpty()) Aliases(song.aliases)
+            }
+            LazyColumn(
+                Modifier.weight(1f).fillMaxHeight().overScrollVertical(),
+                contentPadding = PaddingValues(end = outer.calculateEndPadding(direction), bottom = subPageBottom()),
+                content = chartItems,
+            )
+        }
     }
 }
 
@@ -147,47 +202,64 @@ private fun Modifier.copyOnLongPress(text: String, copy: (String) -> Unit): Modi
     onClick = {},
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Header(song: Song) {
-    val navigator = LocalNavigator.current
-    val copy = rememberCopy()
-    val p = Mai.palette
     Column(Modifier.fillMaxWidth().padding(horizontal = PageMargin).padding(top = 8.dp, bottom = 12.dp)) {
         Row {
-            SongCover(
-                song = song,
-                radius = 8.dp,
-                modifier = Modifier
-                    .size(128.dp)
-                    .clickableNoRipple { navigator.push(Route.CoverViewer(song.id)) }
-                    .semantics { contentDescription = "查看封面" },
-            )
+            Jacket(song, Modifier.size(128.dp))
             Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f).heightIn(min = 128.dp), verticalArrangement = Arrangement.Center) {
-                Text(
-                    song.title,
-                    fontSize = 21.sp,
-                    lineHeight = 27.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = p.ink,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.copyOnLongPress(song.title, copy),
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    song.artist,
-                    fontSize = 14.sp,
-                    lineHeight = 19.sp,
-                    color = p.sub,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.copyOnLongPress(song.artist, copy),
-                )
-            }
+            Names(song, Modifier.weight(1f).heightIn(min = 128.dp))
         }
-        Spacer(Modifier.height(16.dp))
+        Facts(song)
+    }
+}
+
+@Composable
+private fun Jacket(song: Song, modifier: Modifier) {
+    val navigator = LocalNavigator.current
+    SongCover(
+        song = song,
+        radius = 8.dp,
+        modifier = modifier
+            .clickableNoRipple { navigator.push(Route.CoverViewer(song.id)) }
+            .semantics { contentDescription = "查看封面" },
+    )
+}
+
+@Composable
+private fun Names(song: Song, modifier: Modifier = Modifier) {
+    val copy = rememberCopy()
+    val p = Mai.palette
+    Column(modifier, verticalArrangement = Arrangement.Center) {
+        Text(
+            song.title,
+            fontSize = 21.sp,
+            lineHeight = 27.sp,
+            fontWeight = FontWeight.Bold,
+            color = p.ink,
+            maxLines = 4,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.copyOnLongPress(song.title, copy),
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            song.artist,
+            fontSize = 14.sp,
+            lineHeight = 19.sp,
+            color = p.sub,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.copyOnLongPress(song.artist, copy),
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Facts(song: Song) {
+    val copy = rememberCopy()
+    val p = Mai.palette
+    Column(Modifier.padding(top = 16.dp)) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),

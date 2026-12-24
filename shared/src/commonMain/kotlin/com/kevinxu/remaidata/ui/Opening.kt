@@ -91,8 +91,8 @@ fun Opening(ready: Boolean, onOpened: () -> Unit, content: @Composable () -> Uni
 
     val screen = LocalWindowInfo.current.containerSize
     val icon = with(LocalDensity.current) { IconSize.toPx() } * WINDOW
-    // A little more than enough for the window's edges and round corners to leave the screen.
-    val fullScale = 1.1f * maxOf(screen.width, screen.height) / icon
+    // A little more than enough for the window's edges to leave the screen, and its round corners on a square one.
+    val fullScale = maxOf(1.1f * maxOf(screen.width, screen.height), 1.25f * minOf(screen.width, screen.height)) / icon
 
     val p = Mai.palette
     val hole = remember { Path() }

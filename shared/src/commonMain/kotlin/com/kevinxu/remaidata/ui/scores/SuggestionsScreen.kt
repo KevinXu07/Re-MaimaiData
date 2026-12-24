@@ -4,8 +4,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -24,6 +26,7 @@ import com.kevinxu.remaidata.ui.theme.Mai
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 /** Longer lists than this are no longer a suggestion. */
 private const val LIST_SIZE = 30
@@ -69,42 +72,50 @@ fun SuggestionsScreen() {
     val player by graph.player.player.collectAsStateWithLifecycle()
     val plans = rememberPlans()
     var showUnplayed by rememberSaveable { mutableStateOf(false) }
-    val listState = rememberLazyListState()
+    val data = player?.data
 
-    SubPage("推分建议", listState = listState) {
-        if (player?.data == null) {
-            item(key = "empty") { EmptyNote("还没有成绩", message = "先在成绩页同步一次。") }
-            return@SubPage
-        }
-        if (plans == null) return@SubPage
-        val plan = if (showUnplayed) plans.unplayed else plans.played
-        item(key = "goal") { Goal(plans.total, plan) }
-        stickyHeader(key = "tabs") {
-            Row(
-                Modifier.fillMaxWidth().background(Mai.palette.page).padding(horizontal = PageMargin).padding(top = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                TotalTab("打过的", plans.played.charts.size, !showUnplayed) { showUnplayed = false }
-                TotalTab("没打过的", plans.unplayed.charts.size, showUnplayed) { showUnplayed = true }
+    SubPageFrame("推分建议") {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(rowColumns()),
+            modifier = Modifier.fillMaxWidth().weight(1f).overScrollVertical(),
+            contentPadding = pagePadding(bottom = subPageBottom()),
+        ) {
+            fun line(key: String, content: @Composable () -> Unit) = item(key, span = { GridItemSpan(maxLineSpan) }) { content() }
+
+            if (data == null) {
+                line("empty") { EmptyNote("还没有成绩", message = "先在成绩页同步一次。") }
+                return@LazyVerticalGrid
             }
-        }
-        if (plan.charts.isEmpty()) {
-            item(key = "none") {
-                EmptyNote("暂时没有合适的谱面", message = if (showUnplayed) "没打过的谱面里，按你现在的水平还没有能涨分的。" else "打过的谱面里，没有离下一档够近又能涨分的。")
+            if (plans == null) return@LazyVerticalGrid
+            val plan = if (showUnplayed) plans.unplayed else plans.played
+            line("goal") { Goal(plans.total, plan) }
+            stickyHeader(key = "tabs") {
+                Row(
+                    Modifier.fillMaxWidth().background(Mai.palette.page).padding(horizontal = PageMargin).padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    TotalTab("打过的", plans.played.charts.size, !showUnplayed) { showUnplayed = false }
+                    TotalTab("没打过的", plans.unplayed.charts.size, showUnplayed) { showUnplayed = true }
+                }
             }
-            return@SubPage
-        }
-        item(key = "basis") {
-            Text(
-                "参考你在相近难度的成绩，把握大、涨分多的在前",
-                fontSize = 13.sp,
-                color = Mai.palette.sub,
-                modifier = Modifier.padding(horizontal = PageMargin).padding(top = 14.dp, bottom = 6.dp),
-            )
-        }
-        items(plan.charts, key = { "${it.song.id}-${it.chart.index}" }, contentType = { "chart" }) { suggestion ->
-            SuggestionRow(suggestion, Modifier.animateItem()) {
-                navigator.push(Route.SongDetail(suggestion.song.id, suggestion.chart.index))
+            if (plan.charts.isEmpty()) {
+                line("none") {
+                    EmptyNote("暂时没有合适的谱面", message = if (showUnplayed) "没打过的谱面里，按你现在的水平还没有能涨分的。" else "打过的谱面里，没有离下一档够近又能涨分的。")
+                }
+                return@LazyVerticalGrid
+            }
+            line("basis") {
+                Text(
+                    "参考你在相近难度的成绩，把握大、涨分多的在前",
+                    fontSize = 13.sp,
+                    color = Mai.palette.sub,
+                    modifier = Modifier.padding(horizontal = PageMargin).padding(top = 14.dp, bottom = 6.dp),
+                )
+            }
+            items(plan.charts, key = { "${it.song.id}-${it.chart.index}" }, contentType = { "chart" }) { suggestion ->
+                SuggestionRow(suggestion, Modifier.animateItem()) {
+                    navigator.push(Route.SongDetail(suggestion.song.id, suggestion.chart.index))
+                }
             }
         }
     }

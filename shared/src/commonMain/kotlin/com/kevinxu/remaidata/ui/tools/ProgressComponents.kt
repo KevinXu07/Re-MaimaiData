@@ -145,38 +145,74 @@ fun Milestones(entries: List<ProgressEntry>, versionPlates: Boolean) {
         (if (versionPlates) "舞舞" else null) to "FDX" to records.count { it.fs == "fsd" || it.fs == "fsdp" },
     )
     val total = entries.size
-    Column(Modifier.fillMaxWidth().padding(horizontal = PageMargin).padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        MilestoneRow(null, "已玩", records.size, total)
-        rows.forEach { (names, count) -> MilestoneRow(names.first, names.second, count, total) }
+    val outer = Modifier.fillMaxWidth().padding(horizontal = PageMargin)
+    if (isWide()) {
+        Row(outer.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            MilestoneColumn(null, "已玩", records.size, total)
+            rows.forEach { (names, count) -> MilestoneColumn(names.first, names.second, count, total) }
+        }
+    } else {
+        Column(outer.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            MilestoneRow(null, "已玩", records.size, total)
+            rows.forEach { (names, count) -> MilestoneRow(names.first, names.second, count, total) }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.MilestoneColumn(plate: String?, requirement: String, count: Int, total: Int) {
+    Column(Modifier.weight(1f)) {
+        Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            MilestoneName(plate, requirement, Modifier.weight(1f))
+            MilestoneCount(count, total)
+        }
+        MilestoneGauge(count, total)
     }
 }
 
 @Composable
 private fun MilestoneRow(plate: String?, requirement: String, count: Int, total: Int) {
-    val p = Mai.palette
     Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.width(84.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (plate != null) Text(plate, fontSize = 15.sp, color = p.ink, maxLines = 1)
-            Text(requirement, fontSize = if (plate != null) 13.sp else 15.sp, color = if (plate != null) p.sub else p.ink, maxLines = 1)
-        }
-        Gauge(if (total == 0) 0f else count / total.toFloat(), p.ink, Modifier.weight(1f))
-        Box(Modifier.width(84.dp), contentAlignment = Alignment.CenterEnd) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Num("$count", 17.sp)
-                Num(" / $total", 13.sp, color = p.sub)
-            }
-        }
+        MilestoneName(plate, requirement, Modifier.width(84.dp))
+        MilestoneGauge(count, total, Modifier.weight(1f))
+        Box(Modifier.width(84.dp), contentAlignment = Alignment.CenterEnd) { MilestoneCount(count, total) }
     }
 }
 
-private const val COLUMNS = 5
+@Composable
+private fun MilestoneName(plate: String?, requirement: String, modifier: Modifier) {
+    val p = Mai.palette
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (plate != null) Text(plate, fontSize = 15.sp, color = p.ink, maxLines = 1)
+        Text(requirement, fontSize = if (plate != null) 13.sp else 15.sp, color = if (plate != null) p.sub else p.ink, maxLines = 1)
+    }
+}
+
+@Composable
+private fun MilestoneCount(count: Int, total: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Num("$count", 17.sp)
+        Num(" / $total", 13.sp, color = Mai.palette.sub)
+    }
+}
+
+@Composable
+private fun MilestoneGauge(count: Int, total: Int, modifier: Modifier = Modifier) {
+    Gauge(if (total == 0) 0f else count / total.toFloat(), Mai.palette.ink, modifier)
+}
+
 private val TileGap = 5.dp
+
+/** Jackets in one row of a progress grid: five on a phone, and more where they would get larger than that. */
+@Composable
+fun tileColumns(): Int = ((pageWidth() - PageMargin * 2 + TileGap) / (84.dp + TileGap)).toInt().coerceAtLeast(5)
 
 /** Adds a titled group of jackets, each stamped with what [mark] says about its record. */
 fun LazyListScope.progressGroup(
     key: String,
     title: String,
     entries: List<ProgressEntry>,
+    columns: Int,
     mark: ProgressMark,
     onOpen: (ProgressEntry) -> Unit,
 ) {
@@ -189,14 +225,14 @@ fun LazyListScope.progressGroup(
             Num("${entries.count { mark.iconOf(it.record) != null }} / ${entries.size}", 14.sp, color = Mai.palette.sub)
         }
     }
-    entries.chunked(COLUMNS).forEachIndexed { rowIndex, row ->
+    entries.chunked(columns).forEachIndexed { rowIndex, row ->
         item(key = "$key-$rowIndex", contentType = "row") {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = PageMargin).padding(bottom = TileGap),
                 horizontalArrangement = Arrangement.spacedBy(TileGap),
             ) {
                 row.forEach { entry -> ProgressTile(entry, mark, Modifier.weight(1f)) { onOpen(entry) } }
-                repeat(COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -204,9 +240,9 @@ fun LazyListScope.progressGroup(
 
 /** Switches what is stamped on the jackets. */
 @Composable
-fun MarkPicker(selected: ProgressMark, onSelect: (ProgressMark) -> Unit) {
+fun MarkPicker(selected: ProgressMark, modifier: Modifier = Modifier, onSelect: (ProgressMark) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = PageMargin).padding(top = 18.dp),
+        modifier.widthIn(max = 400.dp).fillMaxWidth().padding(horizontal = PageMargin),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         ProgressMark.entries.forEach { mark -> Choice(mark.label, mark == selected, { onSelect(mark) }, Modifier.weight(1f)) }

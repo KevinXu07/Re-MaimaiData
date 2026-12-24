@@ -79,7 +79,7 @@ fun SettingsPage(bottomInset: Dp) {
 
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding().overScrollVertical(),
-        contentPadding = PaddingValues(bottom = bottomInset + 16.dp),
+        contentPadding = pagePadding(ReadingWidth, bottomInset + 16.dp),
     ) {
         item(key = "title") { PageTitle("设置") }
         item(key = "account") {

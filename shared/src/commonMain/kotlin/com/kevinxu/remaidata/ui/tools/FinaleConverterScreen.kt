@@ -37,6 +37,7 @@ fun FinaleConverterScreen() {
 
     SubPage(
         title = "FiNALE 换算",
+        maxWidth = FormWidth,
         actions = {
             if (filled) TextAction("清空", { cells.indices.forEach { cells[it] = "" }; breakScore = "" }, Modifier.padding(end = 10.dp))
         },

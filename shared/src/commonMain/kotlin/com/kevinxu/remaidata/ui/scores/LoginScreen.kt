@@ -65,7 +65,7 @@ fun LoginScreen() {
         }
     }
 
-    SubPage("登录水鱼") {
+    SubPage("登录水鱼", maxWidth = FormWidth) {
         item(key = "form") {
             Column(Modifier.padding(horizontal = PageMargin).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 TextInput(

@@ -11,9 +11,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
@@ -58,7 +60,7 @@ fun SongsPage(bottomInset: Dp, state: SongBrowserState) {
         filterSongs(songs, state.query, filter, settings.favorites, options)
     }
 
-    val listState = rememberLazyListState()
+    val listState = rememberLazyGridState()
     // A keyed list follows its first visible row when reordered. New criteria should start at the top, but
     // switching the difficulty in view should stay with the same song as long as it's still listed.
     val criteria = state.query to filter
@@ -76,8 +78,8 @@ fun SongsPage(bottomInset: Dp, state: SongBrowserState) {
     val searchFocus = remember { MutableInteractionSource() }
     val searching by searchFocus.collectIsFocusedAsState()
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().dismissKeyboardOnTap()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = PageMargin, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    val search = @Composable { modifier: Modifier ->
+        Row(modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             TextInput(
                 value = state.query,
                 onValueChange = { state.query = it },
@@ -107,23 +109,38 @@ fun SongsPage(bottomInset: Dp, state: SongBrowserState) {
                 }, Modifier.padding(start = 16.dp))
             }
         }
+    }
+    val lenses = @Composable { modifier: Modifier ->
         DifficultyTabs(
             tabs = LensTabs,
             selected = SongFilter.Lenses.indexOf(filter.lens),
             onSelect = { state.filter = state.filter.copy(lens = SongFilter.Lenses[it]) },
-            modifier = Modifier.padding(bottom = 8.dp),
+            modifier = modifier,
         )
+    }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding().dismissKeyboardOnTap()) {
+        if (isWide()) {
+            Row(Modifier.padding(pagePadding()), verticalAlignment = Alignment.CenterVertically) {
+                search(Modifier.weight(1f).padding(start = PageMargin))
+                lenses(Modifier.weight(1f))
+            }
+        } else {
+            search(Modifier.padding(pagePadding()).padding(horizontal = PageMargin))
+            lenses(Modifier.padding(pagePadding(bottom = 8.dp)))
+        }
         if (searching && state.query.isEmpty() && settings.searchHistory.isNotEmpty()) {
             SearchHistory(settings.searchHistory, onPick = { state.query = it }, onClear = { graph.settings.clearSearchHistory() })
             return@Column
         }
-        LazyColumn(
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(rowColumns()),
             state = listState,
             modifier = Modifier.fillMaxWidth().weight(1f).overScrollVertical(),
-            contentPadding = PaddingValues(bottom = bottomInset + 8.dp),
+            contentPadding = pagePadding(bottom = bottomInset + 8.dp),
         ) {
             if (hits.isEmpty()) {
-                item(key = "empty") {
+                item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                     val constrained = filter.activeCount > 0
                     EmptyNote("没有找到乐曲", Modifier.animateItem()) {
                         if (constrained) QuietButton("清除筛选", { state.filter = SongFilter(lens = filter.lens) }, Modifier.width(140.dp))
@@ -165,7 +182,7 @@ private fun FilterButton(activeCount: Int, onClick: () -> Unit) {
 
 @Composable
 private fun SearchHistory(history: List<String>, onPick: (String) -> Unit, onClear: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(pagePadding()).padding(top = 4.dp)) {
         history.take(8).forEach { word ->
             Text(
                 word,

@@ -19,12 +19,15 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kevinxu.remaidata.LocalAppGraph
 import com.kevinxu.remaidata.data.model.Difficulty
+import com.kevinxu.remaidata.ui.components.BoardWidth
 import com.kevinxu.remaidata.ui.components.Chevron
 import com.kevinxu.remaidata.ui.components.Gauge
 import com.kevinxu.remaidata.ui.components.Num
 import com.kevinxu.remaidata.ui.components.PageMargin
 import com.kevinxu.remaidata.ui.components.PageTitle
 import com.kevinxu.remaidata.ui.components.SongCover
+import com.kevinxu.remaidata.ui.components.isWide
+import com.kevinxu.remaidata.ui.components.pagePadding
 import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Route
 import com.kevinxu.remaidata.ui.scores.GOAL_SIZE
@@ -49,42 +52,83 @@ fun ToolsPage(bottomInset: Dp) {
     val ofVersion = remember(library, player, version, difficulty) { versionEntries(library, player, version, difficulty) }
     val ofLevel = remember(library, player, level) { levelEntries(library, player, level) }
 
+    val wide = isWide()
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding().overScrollVertical(),
-        contentPadding = PaddingValues(bottom = bottomInset + 16.dp),
+        contentPadding = pagePadding(BoardWidth, bottomInset + 16.dp),
     ) {
         item(key = "title") { PageTitle("工具") }
-        item(key = "suggestions") {
-            Suggested(signedIn) { navigator.push(if (signedIn) Route.Suggestions else Route.Login) }
+        item(key = "board") {
+            Board(
+                wide = wide,
+                suggestions = { modifier ->
+                    Suggested(signedIn, modifier) { navigator.push(if (signedIn) Route.Suggestions else Route.Login) }
+                },
+                version = { modifier ->
+                    Progress("版本完成度", "${version.title} ${difficulty.label}", ofVersion, signedIn, modifier) {
+                        navigator.push(if (signedIn) Route.VersionProgress else Route.Login)
+                    }
+                },
+                level = { modifier ->
+                    Progress("等级完成度", "等级 $level", ofLevel, signedIn, modifier) {
+                        navigator.push(if (signedIn) Route.LevelProgress else Route.Login)
+                    }
+                },
+                rating = { modifier ->
+                    Tool("Rating 计算", "算单曲得分，或反推目标总分需要的达成率", { navigator.push(Route.RatingCalculator) }, modifier)
+                },
+                finale = { modifier ->
+                    Tool("FiNALE 换算", "旧框成绩换算成 DX 达成率", { navigator.push(Route.FinaleConverter) }, modifier)
+                },
+            )
         }
-        item(key = "version") {
-            Progress("版本完成度", "${version.title} ${difficulty.label}", ofVersion, signedIn) {
-                navigator.push(if (signedIn) Route.VersionProgress else Route.Login)
+    }
+}
+
+/** The tools below each other, or in two columns with the tall one next to two others. */
+@Composable
+private fun Board(
+    wide: Boolean,
+    suggestions: @Composable (Modifier) -> Unit,
+    version: @Composable (Modifier) -> Unit,
+    level: @Composable (Modifier) -> Unit,
+    rating: @Composable (Modifier) -> Unit,
+    finale: @Composable (Modifier) -> Unit,
+) {
+    val gap = Arrangement.spacedBy(10.dp)
+    Column(Modifier.padding(horizontal = PageMargin, vertical = 5.dp), verticalArrangement = gap) {
+        if (wide) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = gap) {
+                suggestions(Modifier.weight(1f).fillMaxHeight())
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = gap) {
+                    version(Modifier.weight(1f))
+                    level(Modifier.weight(1f))
+                }
             }
-        }
-        item(key = "level") {
-            Progress("等级完成度", "等级 $level", ofLevel, signedIn) {
-                navigator.push(if (signedIn) Route.LevelProgress else Route.Login)
+            Row(horizontalArrangement = gap) {
+                rating(Modifier.weight(1f))
+                finale(Modifier.weight(1f))
             }
-        }
-        item(key = "rating") {
-            Tool("Rating 计算", "算单曲得分，或反推目标总分需要的达成率", { navigator.push(Route.RatingCalculator) })
-        }
-        item(key = "finale") {
-            Tool("FiNALE 换算", "旧框成绩换算成 DX 达成率", { navigator.push(Route.FinaleConverter) })
+        } else {
+            suggestions(Modifier)
+            version(Modifier)
+            level(Modifier)
+            rating(Modifier)
+            finale(Modifier)
         }
     }
 }
 
 /** Shows the first few charts right away; their jackets say more than a description would. */
 @Composable
-private fun Suggested(signedIn: Boolean, onClick: () -> Unit) {
+private fun Suggested(signedIn: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val plan = if (signedIn) rememberPlans()?.played else null
     val charts = plan?.charts?.take(GOAL_SIZE).orEmpty()
     Tool(
         title = "推分建议",
         note = if (plan == null || charts.isEmpty()) "按你的成绩挑谱面" else "打成这 ${charts.size} 首，总分到 ${plan.totalAfter}",
         onClick = onClick,
+        modifier = modifier,
         below = {
             if (charts.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -97,13 +141,21 @@ private fun Suggested(signedIn: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Progress(title: String, scope: String, entries: List<ProgressEntry>, signedIn: Boolean, onClick: () -> Unit) {
+private fun Progress(
+    title: String,
+    scope: String,
+    entries: List<ProgressEntry>,
+    signedIn: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
     val played = entries.count { it.record != null }
     val p = Mai.palette
     Tool(
         title = title,
         note = scope,
         onClick = onClick,
+        modifier = modifier,
         below = {
             if (signedIn && entries.isNotEmpty()) {
                 Gauge(played / entries.size.toFloat(), p.ink, Modifier.padding(top = 14.dp), track = p.ink.copy(alpha = 0.1f))
@@ -128,18 +180,20 @@ private fun Tool(
     title: String,
     note: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     below: @Composable () -> Unit = {},
     value: @Composable RowScope.() -> Unit = {},
 ) {
     val p = Mai.palette
     Column(
-        Modifier
-            .padding(horizontal = PageMargin, vertical = 5.dp)
+        modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .background(p.fill)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(16.dp),
+        // Matters where the block is taller than its content, next to others.
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

@@ -14,6 +14,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kevinxu.remaidata.ui.navigation.LocalNavigator
@@ -32,29 +33,45 @@ fun SubPage(
     title: String,
     titleAlpha: () -> Float = { 1f },
     listState: LazyListState = rememberLazyListState(),
+    maxWidth: Dp = ReadingWidth,
     actions: @Composable RowScope.() -> Unit = {},
     content: LazyListScope.() -> Unit,
+) {
+    SubPageFrame(title, titleAlpha, actions) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxWidth().weight(1f).imePadding().overScrollVertical(),
+            contentPadding = pagePadding(maxWidth, subPageBottom()),
+            content = content,
+        )
+    }
+}
+
+/** The bar of a [SubPage], for pages that are more than one list. */
+@Composable
+fun SubPageFrame(
+    title: String,
+    titleAlpha: () -> Float = { 1f },
+    actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     Scaffold(contentWindowInsets = WindowInsets(0)) {
         Column(Modifier.fillMaxSize().dismissKeyboardOnTap()) {
             PageBar(title, titleAlpha, actions)
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxWidth().weight(1f).imePadding().overScrollVertical(),
-                contentPadding = PaddingValues(
-                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp,
-                ),
-                content = content,
-            )
+            content()
         }
     }
 }
+
+/** Space below the last line of a [SubPage]. */
+@Composable
+fun subPageBottom(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
 
 @Composable
 private fun PageBar(title: String, titleAlpha: () -> Float, actions: @Composable RowScope.() -> Unit) {
     val navigator = LocalNavigator.current
     Row(
-        Modifier.fillMaxWidth().statusBarsPadding().height(52.dp).padding(horizontal = 10.dp),
+        Modifier.fillMaxWidth().padding(pagePadding()).statusBarsPadding().height(52.dp).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = { navigator.pop() }) {

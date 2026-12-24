@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kevinxu.remaidata.LocalAppGraph
@@ -36,7 +37,9 @@ fun VersionProgressScreen() {
 
     var mark by rememberSaveable { mutableStateOf(ProgressMark.Grade) }
 
-    SubPage("版本完成度") {
+    val wide = isWide()
+    val columns = tileColumns()
+    SubPage("版本完成度", maxWidth = Dp.Infinity) {
         item(key = "logo") {
             Box(Modifier.fillMaxWidth().height(112.dp).padding(horizontal = PageMargin).padding(bottom = 14.dp), contentAlignment = Alignment.CenterStart) {
                 VersionLogo(version, Modifier.fillMaxHeight())
@@ -48,8 +51,14 @@ fun VersionProgressScreen() {
             }
         }
         item(key = "difficulty") {
-            Box(Modifier.padding(top = 14.dp)) {
-                DifficultyTabs(VersionTabs, difficulty.ordinal, onSelect = { i -> graph.settings.update { it.copy(lastVersionDifficulty = i) } })
+            Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                DifficultyTabs(
+                    tabs = VersionTabs,
+                    selected = difficulty.ordinal,
+                    onSelect = { i -> graph.settings.update { it.copy(lastVersionDifficulty = i) } },
+                    modifier = Modifier.weight(1f),
+                )
+                if (wide) MarkPicker(mark, Modifier.weight(1f)) { mark = it }
             }
         }
         if (entries.isEmpty()) {
@@ -57,9 +66,9 @@ fun VersionProgressScreen() {
             return@SubPage
         }
         item(key = "milestones") { Milestones(entries, versionPlates = true) }
-        item(key = "mark") { MarkPicker(mark) { mark = it } }
+        if (!wide) item(key = "mark") { MarkPicker(mark, Modifier.padding(top = 18.dp)) { mark = it } }
         groups.forEach { (level, list) ->
-            progressGroup("${version.name}-${difficulty.name}-$level", level, list, mark) {
+            progressGroup("${version.name}-${difficulty.name}-$level", level, list, columns, mark) {
                 navigator.push(Route.SongDetail(it.song.id, it.chart.index))
             }
         }
@@ -80,7 +89,8 @@ fun LevelProgressScreen() {
 
     var mark by rememberSaveable { mutableStateOf(ProgressMark.Grade) }
 
-    SubPage("等级完成度") {
+    val columns = tileColumns()
+    SubPage("等级完成度", maxWidth = Dp.Infinity) {
         item(key = "levels") {
             Box(Modifier.padding(top = 8.dp)) {
                 Picker(LevelLabels, LevelLabels.indexOf(level)) { index ->
@@ -93,9 +103,9 @@ fun LevelProgressScreen() {
             return@SubPage
         }
         item(key = "milestones") { Milestones(entries, versionPlates = false) }
-        item(key = "mark") { MarkPicker(mark) { mark = it } }
+        item(key = "mark") { MarkPicker(mark, Modifier.padding(top = 18.dp)) { mark = it } }
         groups.forEach { (ds, list) ->
-            progressGroup("$level-$ds", ds, list, mark) {
+            progressGroup("$level-$ds", ds, list, columns, mark) {
                 navigator.push(Route.SongDetail(it.song.id, it.chart.index))
             }
         }

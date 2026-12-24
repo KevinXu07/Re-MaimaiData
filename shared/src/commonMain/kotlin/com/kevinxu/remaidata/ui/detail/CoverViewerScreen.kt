@@ -7,13 +7,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
@@ -54,9 +53,9 @@ fun CoverViewerScreen(songId: Int) {
     val offset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     var viewport by remember { mutableStateOf(IntSize.Zero) }
 
-    /** Keeps the (square, full-width) jacket covering the viewport, or centered on an axis where it fits. */
+    /** Keeps the (square, just fitting) jacket covering the viewport, or centered on an axis where it fits. */
     fun clampPan(pan: Offset, zoom: Float): Offset {
-        val side = viewport.width * zoom
+        val side = minOf(viewport.width, viewport.height) * zoom
         val maxX = ((side - viewport.width) / 2).coerceAtLeast(0f)
         val maxY = ((side - viewport.height) / 2).coerceAtLeast(0f)
         return Offset(pan.x.coerceIn(-maxX, maxX), pan.y.coerceIn(-maxY, maxY))
@@ -90,38 +89,38 @@ fun CoverViewerScreen(songId: Int) {
         contentAlignment = Alignment.Center,
     ) {
         if (song != null) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                SongCover(
-                    song = song,
-                    radius = 0.dp,
+            SongCover(
+                song = song,
+                radius = 0.dp,
+                modifier = Modifier
+                    .aspectRatio(1f)
+                    .graphicsLayer {
+                        scaleX = scale.value
+                        scaleY = scale.value
+                        translationX = offset.value.x
+                        translationY = offset.value.y
+                    },
+            )
+            // Below the jacket, unless that takes the whole height.
+            if (viewport.height - viewport.width > with(LocalDensity.current) { 120.dp.toPx() }) {
+                Text(
+                    text = song.title,
+                    color = Color.White.copy(alpha = 0.85f),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1f)
-                        .graphicsLayer {
-                            scaleX = scale.value
-                            scaleY = scale.value
-                            translationX = offset.value.x
-                            translationY = offset.value.y
-                        },
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 32.dp, vertical = 28.dp)
+                        // Fades out while zooming in, when the jacket slides underneath.
+                        .graphicsLayer { alpha = (1f - (scale.value - 1f) * 4f).coerceIn(0f, 1f) },
                 )
             }
-            Text(
-                text = song.title,
-                color = Color.White.copy(alpha = 0.85f),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(horizontal = 32.dp, vertical = 28.dp)
-                    // Fades out while zooming in, when the jacket slides underneath.
-                    .graphicsLayer { alpha = (1f - (scale.value - 1f) * 4f).coerceIn(0f, 1f) },
-            )
         }
         IconButton(
             onClick = { navigator.pop() },
-            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(16.dp),
+            modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(16.dp),
             backgroundColor = Color.White.copy(alpha = 0.14f),
         ) {
             Icon(MiuixIcons.Close, contentDescription = "关闭", tint = Color.White)
