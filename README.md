@@ -1,57 +1,61 @@
-# MaimaiData
+# Re:MaimaiData
 
-MaimaiData是一款为舞萌DX玩家开发的Android App
+为舞萌DX 玩家打造的曲目与成绩工具 —— [PaperPig/MaimaiData](https://github.com/PaperPig/MaimaiData) 的跨平台重置版。
 
-包含歌曲信息检索，谱面信息查看，rating计算，分数查看等功能
+基于 **Compose Multiplatform** 与 **[MiuiX](https://github.com/compose-miuix-ui/miuix)**，一套代码同时运行在 **Android** 与 **iOS** 上。
 
-## 最近更新
+## 功能
 
-### v2.7.0 Latest
+- **曲库**：按标题 / 假名 / 别名 / 曲师 / 谱师 / ID 搜索；按分类、版本、谱面类型、难度与定数区间筛选；多种排序；收藏与搜索历史
+- **乐曲详情**：定数与旧定数变化、拟合定数、物量分布、水鱼统计（平均达成率、评级分布）、达成率 → 单曲 Rating 对照、个人成绩；长按复制、封面大图
+- **成绩**：登录水鱼查分器，B35 + B15 一览，按在线数据重新计算 Rating；下拉同步，多账号切换
+- **工具**：单曲 Rating 计算、目标 Rating 反推、FiNALE → DX 达成率换算
+- **完成度**：按版本查看 将 / 极 / 神 / 舞舞 进度，按等级查看定数分布
+- **数据**：内置一份曲目数据，离线可用；启动时检查数据更新；谱面统计每 5 天自动刷新
 
-1. 支持舞萌DX2026
+> 传分（公众号成绩上传）与 B50 图片生成将在后续版本中迁移。
 
-### v2.6.2
-1. 添加资源文件
-2. 修复部分歌曲无法上传到查分器的问题
-3. 修复无法获取公众号成绩的问题
+## 技术栈
 
-### v2.6.0 
+| 领域 | 选型 |
+| --- | --- |
+| UI | Compose Multiplatform 1.12 · MiuiX 0.9（ui / preference / icons / nav / squircle） |
+| 导航 | miuix-nav（连续栈动画、预测性返回、边缘滑动返回） |
+| 网络 | Ktor 3（Android: OkHttp，iOS: Darwin） |
+| 序列化 | kotlinx.serialization |
+| 图片 | Coil 3 |
+| 存储 | 应用私有目录下的 JSON 缓存（Okio，原子写入） |
 
-1. 适配舞萌DX2025
-2. 增加了历史搜索功能
-3. 增加了传分功能
-   实现方式来自[bakapiano](https://github.com/bakapiano/maimaidx-prober-updater-android)
-4. 支持了id搜索歌曲
-5. 部分界面布局调整
+## 项目结构
 
-本版本开始数据由读取json文件修改为本地数据库获取，可能会导致意料之外的问题，请窒息
+```
+shared/       KMP 模块：数据层、业务逻辑与全部界面（commonMain），平台实现（androidMain / iosMain）
+androidApp/   Android 应用壳
+iosApp/       iOS 应用壳（Xcode 工程）
+```
 
-### v2.5.4
-1. 修复打开版本进度崩溃问题
-2. 增加歌曲id显示
-3. 增加谱师名复制
-4. 设置中可开启谱师名搜索和B50图片自定义昵称
+## 构建
 
-### v2.5.3
-1. 进度表记忆上次选择的版本和等级
-2. 歌曲详情界面显示国服添加版本和谱面类型
-3. 歌曲详情界面长按标题和别名可以进行复制
-4. 歌曲详情界面点击歌曲封面可查看大图
+需要 JDK 21。
 
-### v2.5.0
-1. 更新主题色为prism
-2. 优化搜索布局，支持了歌曲别名和定数等级的搜索
-3. 增加了歌曲别名、拟合定数的显示
-4. 增加了曲目列表右侧的快速滚动条
-5. 增加了账号切换功能
-6. 谱面note分布改为图表显示
+**Android**
+
+```bash
+./gradlew :androidApp:assembleDebug
+```
+
+**iOS**
+
+用 Xcode 打开 `iosApp/iosApp.xcodeproj` 直接运行。若 Xcode 找不到 JDK，复制 `iosApp/Configuration/env.sh.example` 为 `env.sh` 并填写 `JAVA_HOME`。真机运行需要在 `iosApp/Configuration/Config.xcconfig` 中填写 `TEAM_ID`。
 
 ## 感谢
-感谢[Diving-Fish](https://github.com/Diving-Fish/maimaidx-prober)提供的谱面数据
 
-感谢[maimaiDX](https://github.com/Yuri-YuzuChaN/maimaiDX)提供的别名库
-
-传分功能实现方式来自[bakapiano](https://github.com/bakapiano/maimaidx-prober-updater-android)
+- [PaperPig/MaimaiData](https://github.com/PaperPig/MaimaiData) —— 原版应用
+- [Diving-Fish](https://github.com/Diving-Fish/maimaidx-prober) —— 谱面数据与查分器
+- [Yuri-YuzuChaN/maimaiDX](https://github.com/Yuri-YuzuChaN/maimaiDX) —— 别名库
+- [bakapiano](https://github.com/bakapiano/maimaidx-prober-updater-android) —— 传分方案
+- [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix) —— UI 组件库
 
 ## 许可证
-本项目基于 Apache License 2.0 开源许可证发布。您可以在遵守许可证条款的前提下自由使用、修改和分发本软件。
+
+本项目基于 Apache License 2.0 开源许可证发布。

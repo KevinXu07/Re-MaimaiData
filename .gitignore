@@ -9,9 +9,15 @@
 /.idea/assetWizardSettings.xml
 .DS_Store
 /build
+/shared/build
+/androidApp/build
 /captures
 .externalNativeBuild
 .cxx
 /.idea/
 /keystore.jks
-.kotlin/sessions/
+.kotlin
+# iOS local env and Xcode user data
+/iosApp/Configuration/env.sh
+xcuserdata/
+*.xcworkspace/xcuserdata/

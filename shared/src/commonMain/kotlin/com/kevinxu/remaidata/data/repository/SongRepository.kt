@@ -1,0 +1,97 @@
+package com.kevinxu.remaidata.data.repository
+
+import androidx.compose.runtime.Immutable
+import com.kevinxu.remaidata.data.local.FileStore
+import com.kevinxu.remaidata.data.local.SettingsStore
+import com.kevinxu.remaidata.data.model.ChartStat
+import com.kevinxu.remaidata.data.model.Song
+import com.kevinxu.remaidata.data.remote.AppJson
+import com.kevinxu.remaidata.data.remote.ChartStatsResponse
+import com.kevinxu.remaidata.data.remote.DataUpdateInfo
+import com.kevinxu.remaidata.data.remote.MaimaiApi
+import com.kevinxu.remaidata.data.remote.SongDto
+import com.kevinxu.remaidata.data.remote.toSong
+import com.kevinxu.remaidata.resources.Res
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import kotlin.time.Clock
+
+@Immutable
+class SongLibrary(val songs: List<Song>, val dataVersion: String) {
+    val byId: Map<Int, Song> = songs.associateBy { it.id }
+    val maxNotes: Int = songs.maxOfOrNull { s -> s.charts.maxOfOrNull { it.notes.total } ?: 0 } ?: 0
+}
+
+class SongRepository(
+    private val api: MaimaiApi,
+    private val files: FileStore,
+    private val settings: SettingsStore,
+) {
+    private val _library = MutableStateFlow<SongLibrary?>(null)
+    val library: StateFlow<SongLibrary?> = _library.asStateFlow()
+
+    /** Chart statistics keyed by song id; list index = chart index. */
+    private val _chartStats = MutableStateFlow<Map<Int, List<ChartStat>>>(emptyMap())
+    val chartStats: StateFlow<Map<Int, List<ChartStat>>> = _chartStats.asStateFlow()
+
+    suspend fun load() {
+        val cached = files.read(FileStore.SONG_DATA)
+        val version = settings.settings.value.dataVersion
+        val library = cached?.let { raw -> runCatching { parse(raw, version.ifBlank { BUNDLED_VERSION }) }.getOrNull() }
+            ?: parse(Res.readBytes("files/music_data.json").decodeToString(), BUNDLED_VERSION)
+        _library.value = library
+        files.read(FileStore.CHART_STATS)?.let { raw ->
+            runCatching { parseStats(raw) }.onSuccess { _chartStats.value = it }
+        }
+    }
+
+    /** Returns update info when the remote song data is newer than what's installed. */
+    suspend fun checkDataUpdate(): DataUpdateInfo? {
+        val info = api.fetchDataUpdateInfo()
+        val remote = info.dataVersion ?: return null
+        if (info.dataUrl.isNullOrBlank()) return null
+        val local = _library.value?.dataVersion ?: BUNDLED_VERSION
+        return if (remote > local) info else null
+    }
+
+    suspend fun applyDataUpdate(info: DataUpdateInfo) {
+        val url = requireNotNull(info.dataUrl)
+        val version = requireNotNull(info.dataVersion)
+        val raw = api.downloadSongData(url)
+        val library = parse(raw, version) // validate before persisting
+        files.write(FileStore.SONG_DATA, raw)
+        settings.update { it.copy(dataVersion = version) }
+        _library.value = library
+    }
+
+    /** Refreshes Diving-Fish chart statistics at most every five days unless [force] is set. */
+    suspend fun refreshChartStats(force: Boolean = false) {
+        val now = Clock.System.now().toEpochMilliseconds()
+        val last = settings.settings.value.chartStatsUpdatedAt
+        if (!force && _chartStats.value.isNotEmpty() && now - last < STATS_TTL_MS) return
+        val raw = api.downloadChartStats()
+        val stats = parseStats(raw)
+        files.write(FileStore.CHART_STATS, raw)
+        settings.update { it.copy(chartStatsUpdatedAt = now) }
+        _chartStats.value = stats
+    }
+
+    private suspend fun parse(raw: String, version: String): SongLibrary = withContext(Dispatchers.Default) {
+        val songs = AppJson.decodeFromString<List<SongDto>>(raw).map { it.toSong() }
+        SongLibrary(songs.sortedWith(compareBy<Song> { it.isUtage }.thenByDescending { it.id }), version)
+    }
+
+    private suspend fun parseStats(raw: String): Map<Int, List<ChartStat>> = withContext(Dispatchers.Default) {
+        AppJson.decodeFromString<ChartStatsResponse>(raw).charts
+            .mapNotNull { (k, v) -> k.toIntOrNull()?.let { it to v } }
+            .toMap()
+    }
+
+    companion object {
+        const val BUNDLED_VERSION = "20261111"
+        private const val STATS_TTL_MS = 5L * 24 * 60 * 60 * 1000
+    }
+}
