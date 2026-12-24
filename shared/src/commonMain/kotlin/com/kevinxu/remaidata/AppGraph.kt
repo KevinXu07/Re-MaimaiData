@@ -7,6 +7,7 @@ import com.kevinxu.remaidata.data.remote.DataUpdateInfo
 import com.kevinxu.remaidata.data.remote.MaimaiApi
 import com.kevinxu.remaidata.data.repository.PlayerRepository
 import com.kevinxu.remaidata.data.repository.SongRepository
+import com.kevinxu.remaidata.platform.createSecretStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,7 +21,7 @@ class AppGraph private constructor() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val api = MaimaiApi()
     val files = FileStore()
-    val settings = SettingsStore(files, scope)
+    val settings = SettingsStore(files, createSecretStore(), scope)
     val songs = SongRepository(api, files, settings)
     val player = PlayerRepository(api, files, settings)
 

@@ -94,7 +94,7 @@ fun LoginScreen() {
             }
         }
         item(key = "remember") {
-            ToggleItem("记住密码", remember, { remember = it }, Modifier.padding(top = 8.dp), note = "登录过期后自动重新登录，密码只存在本机")
+            ToggleItem("记住密码", remember, { remember = it }, Modifier.padding(top = 8.dp), note = "登录过期后自动重新登录，密码加密存在本机")
         }
         item(key = "submit") {
             PrimaryButton("登录", ::submit, Modifier.fillMaxWidth().padding(horizontal = PageMargin).padding(top = 12.dp), busy = loading)
