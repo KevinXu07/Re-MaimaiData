@@ -28,6 +28,7 @@ import com.kevinxu.remaidata.ui.main.MainScreen
 import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Navigator
 import com.kevinxu.remaidata.ui.navigation.Route
+import com.kevinxu.remaidata.ui.scores.Best50PictureScreen
 import com.kevinxu.remaidata.ui.scores.LoginScreen
 import com.kevinxu.remaidata.ui.scores.SuggestionsScreen
 import com.kevinxu.remaidata.ui.settings.AboutScreen
@@ -116,6 +117,7 @@ private fun AppNavHost() {
                 swipeDismiss = NavSwipeDirection.TopToBottom,
             ) { CoverViewerScreen(it.songId) }
             entry<Route.Login>(transition = NavTransitions.Modal) { LoginScreen() }
+            entry<Route.Best50Picture>(swipeDismiss = swipeBack) { Best50PictureScreen() }
             entry<Route.Suggestions>(swipeDismiss = swipeBack) { SuggestionsScreen() }
             entry<Route.RatingCalculator>(swipeDismiss = swipeBack) { RatingCalculatorScreen() }
             entry<Route.FinaleConverter>(swipeDismiss = swipeBack) { FinaleConverterScreen() }

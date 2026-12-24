@@ -242,12 +242,13 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 }
 
 @Composable
-fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, busy: Boolean = false) {
     val p = Mai.palette
     Box(
-        modifier.height(50.dp).clip(RoundedCornerShape(8.dp)).background(p.fill).clickable(role = Role.Button, onClick = onClick),
+        modifier.height(50.dp).clip(RoundedCornerShape(8.dp)).background(p.fill)
+            .clickable(enabled = !busy, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(text, fontSize = 16.sp, color = p.ink) }
+    ) { if (busy) Ring(22.dp) else Text(text, fontSize = 16.sp, color = p.ink) }
 }
 
 @Composable

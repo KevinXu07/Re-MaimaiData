@@ -84,9 +84,12 @@ private fun SignedIn(bottomInset: Dp) {
                 return@LazyColumn
             }
             item(key = "total") {
-                Column(Modifier.padding(horizontal = PageMargin).padding(top = 18.dp, bottom = 10.dp)) {
-                    Text(profile.nickname.ifBlank { profile.username }, fontSize = 15.sp, color = Mai.palette.sub, maxLines = 1)
-                    CountingNum(best.total, 44.sp, Modifier.padding(top = 2.dp).opticalStart(44.sp))
+                Row(Modifier.padding(horizontal = PageMargin).padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
+                    Column(Modifier.weight(1f)) {
+                        Text(profile.nickname.ifBlank { profile.username }, fontSize = 15.sp, color = Mai.palette.sub, maxLines = 1)
+                        CountingNum(best.total, 44.sp, Modifier.padding(top = 2.dp).opticalStart(44.sp))
+                    }
+                    TextAction("B50 图片", { navigator.push(Route.Best50Picture) })
                 }
             }
             stickyHeader(key = "halves") {

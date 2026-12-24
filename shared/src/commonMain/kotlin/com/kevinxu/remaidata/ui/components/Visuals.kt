@@ -56,7 +56,14 @@ private val missingCovers = mutableStateSetOf<String>()
 
 /** Song jacket. Shows whatever size of it is in memory, such as the one from a list, until the right one is ready. */
 @Composable
-fun SongCover(song: Song, modifier: Modifier = Modifier, radius: Dp = 6.dp, dimmed: Boolean = false) {
+fun SongCover(
+    song: Song,
+    modifier: Modifier = Modifier,
+    radius: Dp = 6.dp,
+    dimmed: Boolean = false,
+    /** Called once the jacket is there, or once it is certain that there is none. */
+    onSettled: () -> Unit = {},
+) {
     val context = LocalPlatformContext.current
     var failed by remember(song.coverUrl) { mutableStateOf(false) }
     val url = if (failed || song.coverUrl in missingCovers) song.officialCoverUrl else song.coverUrl
@@ -65,10 +72,13 @@ fun SongCover(song: Song, modifier: Modifier = Modifier, radius: Dp = 6.dp, dimm
             ImageRequest.Builder(context).data(url).placeholderMemoryCacheKey(url).build()
         },
         contentDescription = null,
+        onSuccess = { onSettled() },
         onError = { error ->
             if (url == song.coverUrl) {
                 failed = true
                 if ((error.result.throwable as? HttpException)?.response?.code == 404) missingCovers += url
+            } else {
+                onSettled()
             }
         },
         contentScale = ContentScale.Crop,
