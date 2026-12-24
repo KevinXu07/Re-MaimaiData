@@ -13,6 +13,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -71,11 +73,12 @@ private fun SignedIn(bottomInset: Dp) {
             pulled = true
             if (!syncing) sync()
         },
-        // Words only; the ring in the bottom bar already shows that a sync is running.
-        color = Mai.palette.sub,
+        // Words only; the ring in the bottom bar already shows that a sync is running. [color] paints both
+        // the circle and the words, and a brush is the one thing in the text style that takes precedence.
+        color = Color.Transparent,
         circleSize = 0.dp,
         refreshTexts = listOf("下拉同步", "松开同步", "正在同步", "已同步"),
-        refreshTextStyle = TextStyle(fontSize = 14.sp),
+        refreshTextStyle = TextStyle(Brush.linearGradient(listOf(Mai.palette.sub, Mai.palette.sub)), fontSize = 14.sp),
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
     ) {
         LazyColumn(Modifier.fillMaxSize().overScrollVertical(), contentPadding = PaddingValues(bottom = bottomInset + 8.dp)) {
@@ -85,9 +88,9 @@ private fun SignedIn(bottomInset: Dp) {
                 return@LazyColumn
             }
             item(key = "total") {
-                Column(Modifier.padding(horizontal = PageMargin).padding(top = 24.dp, bottom = 8.dp)) {
-                    Text(profile.nickname.ifBlank { profile.username }, fontSize = 16.sp, color = Mai.palette.sub, maxLines = 1)
-                    CountingNum(best.total, 84.sp, Modifier.padding(top = 4.dp).opticalStart(84.sp))
+                Column(Modifier.padding(horizontal = PageMargin).padding(top = 18.dp, bottom = 10.dp)) {
+                    Text(profile.nickname.ifBlank { profile.username }, fontSize = 15.sp, color = Mai.palette.sub, maxLines = 1)
+                    CountingNum(best.total, 44.sp, Modifier.padding(top = 2.dp).opticalStart(44.sp))
                 }
             }
             stickyHeader(key = "halves") {
