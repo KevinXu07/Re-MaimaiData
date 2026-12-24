@@ -59,7 +59,7 @@ fun App(appVersion: String) {
     setSingletonImageLoaderFactory { context ->
         ImageLoader.Builder(context)
             .components { add(KtorNetworkFetcherFactory(httpClient = { graph.api.client })) }
-            .crossfade(260)
+            .crossfade(180)
             .build()
     }
 
@@ -70,7 +70,7 @@ fun App(appVersion: String) {
         LocalAppVersion provides appVersion,
         LocalToaster provides toaster,
     ) {
-        AppTheme(themeMode = settings.themeMode, accent = settings.accent) {
+        AppTheme(themeMode = settings.themeMode) {
             Box(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface)) {
                 AnimatedContent(
                     targetState = ready,
@@ -97,7 +97,7 @@ private fun AppNavHost() {
     val effects = NavDisplayEffects(
         cornerClipRadius = rememberNavSystemCornerRadius(),
         cornerClipMode = NavCornerClipMode.Leading,
-        dimAmount = 0.4f,
+        dimAmount = 0.25f,
         backdropColor = MiuixTheme.colorScheme.surface,
     )
 
@@ -109,7 +109,7 @@ private fun AppNavHost() {
             effects = effects,
         ) {
             entry<Route.Main> { MainScreen() }
-            entry<Route.SongDetail>(swipeDismiss = swipeBack) { SongDetailScreen(it.songId) }
+            entry<Route.SongDetail>(swipeDismiss = swipeBack) { SongDetailScreen(it.songId, it.chart) }
             entry<Route.CoverViewer>(
                 transition = NavTransitions.Modal,
                 swipeDismiss = NavSwipeDirection.TopToBottom,

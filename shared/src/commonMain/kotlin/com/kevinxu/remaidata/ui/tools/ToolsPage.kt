@@ -1,130 +1,111 @@
 package com.kevinxu.remaidata.ui.tools
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kevinxu.remaidata.LocalAppGraph
-import com.kevinxu.remaidata.ui.components.ListPage
-import com.kevinxu.remaidata.ui.components.enterAnimation
+import com.kevinxu.remaidata.data.model.Difficulty
+import com.kevinxu.remaidata.ui.components.Gauge
+import com.kevinxu.remaidata.ui.components.Num
+import com.kevinxu.remaidata.ui.components.PageMargin
 import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Route
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.SmallTitle
+import com.kevinxu.remaidata.ui.scores.rememberBest50
+import com.kevinxu.remaidata.ui.theme.Mai
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ConvertFile
-import top.yukonga.miuix.kmp.icon.extended.GridView
-import top.yukonga.miuix.kmp.icon.extended.Layers
-import top.yukonga.miuix.kmp.icon.extended.Stopwatch
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.PressFeedbackType
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 
-private data class Tool(
-    val title: String,
-    val summary: String,
-    val icon: ImageVector,
-    val colors: List<Color>,
-    val route: Route,
-    val needsLogin: Boolean = false,
-)
-
-private val Calculators = listOf(
-    Tool("Rating 计算", "单曲 Rating 与目标反推", MiuixIcons.Stopwatch, listOf(Color(0xFF7A5CFA), Color(0xFFB07CFF)), Route.RatingCalculator),
-    Tool("FiNALE → DX", "旧框成绩换算达成率", MiuixIcons.ConvertFile, listOf(Color(0xFFFF8A3D), Color(0xFFFFB86B)), Route.FinaleConverter),
-)
-
-private val Progress = listOf(
-    Tool("版本完成度", "按版本查看牌子进度", MiuixIcons.Layers, listOf(Color(0xFF2F80ED), Color(0xFF56CCF2)), Route.VersionProgress, needsLogin = true),
-    Tool("等级完成度", "按等级查看定数分布", MiuixIcons.GridView, listOf(Color(0xFF1FB58F), Color(0xFF6FE3B8)), Route.LevelProgress, needsLogin = true),
-)
-
+/** Each tool shows where the player stands in it, so the page is useful before opening anything. */
 @Composable
 fun ToolsPage(bottomInset: Dp) {
-    val navigator = LocalNavigator.current
     val graph = LocalAppGraph.current
+    val navigator = LocalNavigator.current
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
-    val loggedIn = settings.token != null
+    val library by graph.songs.library.collectAsStateWithLifecycle()
+    val player by graph.player.player.collectAsStateWithLifecycle()
+    val best = rememberBest50()
+    val signedIn = settings.token != null
 
-    ListPage(title = "工具", bottomInset = bottomInset) {
-        item(key = "calc-title") { SmallTitle("计算") }
-        item(key = "calc") { ToolRow(Calculators, 0, loggedIn) { navigator.push(it) } }
-        item(key = "progress-title") { SmallTitle("完成度") }
-        item(key = "progress") { ToolRow(Progress, 2, loggedIn) { navigator.push(if (!loggedIn) Route.Login else it) } }
-        if (!loggedIn) {
-            item(key = "hint") {
-                Text(
-                    text = "完成度需要先在「成绩」页登录水鱼查分器",
-                    fontSize = 13.sp,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
-                )
+    val version = remember(settings.lastVersionQuery, library) { selectedVersion(settings, library) }
+    val difficulty = Difficulty.fromLevelIndex(settings.lastVersionDifficulty)
+    val level = selectedLevel(settings)
+    val ofVersion = remember(library, player, version, difficulty) { versionEntries(library, player, version, difficulty) }
+    val ofLevel = remember(library, player, level) { levelEntries(library, player, level) }
+
+    LazyColumn(
+        Modifier.fillMaxSize().statusBarsPadding().overScrollVertical(),
+        contentPadding = PaddingValues(top = 16.dp, bottom = bottomInset + 16.dp),
+    ) {
+        item(key = "version") {
+            Progress("版本完成度", "${version.title} ${difficulty.label}", ofVersion, signedIn) {
+                navigator.push(if (signedIn) Route.VersionProgress else Route.Login)
             }
         }
-    }
-}
-
-@Composable
-private fun ToolRow(tools: List<Tool>, baseIndex: Int, loggedIn: Boolean, onOpen: (Route) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        tools.forEachIndexed { i, tool ->
-            ToolTile(
-                tool = tool,
-                enabled = loggedIn || !tool.needsLogin,
-                onClick = { onOpen(tool.route) },
-                modifier = Modifier.weight(1f).enterAnimation(baseIndex + i),
-            )
+        item(key = "level") {
+            Progress("等级完成度", "等级 $level", ofLevel, signedIn) {
+                navigator.push(if (signedIn) Route.LevelProgress else Route.Login)
+            }
+        }
+        item(key = "rating") {
+            Tool("Rating 计算", "单曲与目标", { navigator.push(Route.RatingCalculator) }) {
+                if (best != null) Num("${best.total}", 24.sp)
+            }
+        }
+        item(key = "finale") {
+            Tool("FiNALE 换算", "旧框成绩换算成 DX 达成率", { navigator.push(Route.FinaleConverter) })
         }
     }
 }
 
 @Composable
-private fun ToolTile(tool: Tool, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    Card(
-        modifier = modifier,
-        insideMargin = PaddingValues(16.dp),
-        pressFeedbackType = PressFeedbackType.Tilt,
+private fun Progress(title: String, scope: String, entries: List<ProgressEntry>, signedIn: Boolean, onClick: () -> Unit) {
+    val played = entries.count { it.record != null }
+    val p = Mai.palette
+    Tool(
+        title = title,
+        note = scope,
         onClick = onClick,
+        below = {
+            if (signedIn && entries.isNotEmpty()) {
+                Gauge(played / entries.size.toFloat(), p.ink, Modifier.padding(top = 14.dp))
+            }
+        },
     ) {
-        Box(
-            Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Brush.linearGradient(if (enabled) tool.colors else tool.colors.map { it.copy(alpha = 0.4f) })),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(tool.icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+        if (signedIn) {
+            Num("$played", 24.sp)
+            Num(" / ${entries.size}", 15.sp, color = p.sub)
+        } else {
+            Text("需要登录", fontSize = 14.sp, color = p.sub)
         }
-        Spacer(Modifier.height(14.dp))
-        Column {
-            Text(tool.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = MiuixTheme.colorScheme.onSurface)
-            Spacer(Modifier.height(2.dp))
-            Text(tool.summary, fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, maxLines = 2)
+    }
+}
+
+@Composable
+private fun Tool(
+    title: String,
+    note: String,
+    onClick: () -> Unit,
+    below: @Composable () -> Unit = {},
+    value: @Composable RowScope.() -> Unit = {},
+) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = PageMargin, vertical = 18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Mai.palette.ink)
+                Text(note, fontSize = 14.sp, color = Mai.palette.sub, modifier = Modifier.padding(top = 3.dp))
+            }
+            value()
         }
+        below()
     }
 }

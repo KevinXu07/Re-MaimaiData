@@ -2,69 +2,147 @@ package com.kevinxu.remaidata.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import com.kevinxu.remaidata.data.local.AccentPalette
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import com.kevinxu.remaidata.data.local.ThemeMode
 import com.kevinxu.remaidata.data.model.Difficulty
-import com.kevinxu.remaidata.data.model.Genre
-import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import com.kevinxu.remaidata.platform.ApplyAppearance
+import com.kevinxu.remaidata.resources.Res
+import com.kevinxu.remaidata.resources.baloo2_bold
+import org.jetbrains.compose.resources.Font
+import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.ThemeController
-import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
+import top.yukonga.miuix.kmp.theme.darkColorScheme
+import top.yukonga.miuix.kmp.theme.lightColorScheme
 
-@Composable
-fun AppTheme(
-    themeMode: ThemeMode,
-    accent: AccentPalette,
-    content: @Composable () -> Unit,
-) {
-    val controller = remember(themeMode, accent) {
-        val monet = accent != AccentPalette.Classic
-        val mode = when (themeMode) {
-            ThemeMode.System -> if (monet) ColorSchemeMode.MonetSystem else ColorSchemeMode.System
-            ThemeMode.Light -> if (monet) ColorSchemeMode.MonetLight else ColorSchemeMode.Light
-            ThemeMode.Dark -> if (monet) ColorSchemeMode.MonetDark else ColorSchemeMode.Dark
-        }
-        ThemeController(
-            colorSchemeMode = mode,
-            // null key color = system wallpaper colors (Wallpaper) or the MIUI default (Classic).
-            keyColor = accent.argb?.let { Color(it) },
-            paletteStyle = ThemePaletteStyle.Vibrant,
+/**
+ * The interface itself is black, white and gray. Color is reserved for data: a [Tone] always means a
+ * difficulty, and nothing else on screen competes with it or with the song jackets.
+ */
+@Immutable
+data class Palette(
+    val page: Color,
+    val sheet: Color,
+    val ink: Color,
+    val sub: Color,
+    val faint: Color,
+    val fill: Color,
+    val alert: Color,
+    val dark: Boolean,
+)
+
+/** Colors of one difficulty: a solid [block] with [onBlock] text, or [text] directly on the page. */
+@Immutable
+data class Tone(val block: Color, val onBlock: Color, val text: Color)
+
+private val LightPalette = Palette(
+    page = Color.White,
+    sheet = Color.White,
+    ink = Color(0xFF17181B),
+    sub = Color(0xFF6F737B),
+    faint = Color(0xFFB4B7BD),
+    fill = Color(0xFFF0F1F3),
+    alert = Color(0xFFD23B3B),
+    dark = false,
+)
+
+private val DarkPalette = Palette(
+    page = Color(0xFF111214),
+    sheet = Color(0xFF1A1B1E),
+    ink = Color(0xFFEDEEF0),
+    sub = Color(0xFF959AA2),
+    faint = Color(0xFF585C64),
+    fill = Color(0xFF25272B),
+    alert = Color(0xFFFF6F6A),
+    dark = true,
+)
+
+private val LocalPalette = staticCompositionLocalOf { LightPalette }
+private val LocalNumerals = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
+
+object Mai {
+    val palette: Palette
+        @Composable @ReadOnlyComposable
+        get() = LocalPalette.current
+
+    @Composable
+    @ReadOnlyComposable
+    fun tone(difficulty: Difficulty): Tone = tone(difficulty, LocalPalette.current.dark)
+
+    /** Style for scores, constants and ratings: the rounded numeral face with fixed-width digits. */
+    @Composable
+    @ReadOnlyComposable
+    fun numerals(size: TextUnit, color: Color = LocalPalette.current.ink): TextStyle = TextStyle(
+        color = color,
+        fontFamily = LocalNumerals.current,
+        fontWeight = FontWeight.Bold,
+        fontSize = size,
+        // The bundled file's vertical metrics are trimmed to 1 em with the capitals centered.
+        fontFeatureSettings = "tnum",
+    )
+}
+
+private fun tone(difficulty: Difficulty, dark: Boolean): Tone {
+    fun of(block: Long, onBlock: Long, light: Long, night: Long) =
+        Tone(Color(block), Color(onBlock), Color(if (dark) night else light))
+    return when (difficulty) {
+        Difficulty.BASIC -> of(0xFF3DB450, 0xFFFFFFFF, 0xFF2B9A41, 0xFF5CCB6D)
+        Difficulty.ADVANCED -> of(0xFFF7B322, 0xFF342300, 0xFFC27F00, 0xFFF5B942)
+        Difficulty.EXPERT -> of(0xFFF0526B, 0xFFFFFFFF, 0xFFE0415B, 0xFFFF7A8E)
+        Difficulty.MASTER -> of(0xFF8E46D0, 0xFFFFFFFF, 0xFF873FCB, 0xFFB98AEB)
+        Difficulty.REMASTER -> of(0xFFDCC4F4, 0xFF4F2378, 0xFFA473D6, 0xFFD9BDF5)
+        Difficulty.UTAGE, Difficulty.UTAGE_2P -> of(0xFFD8439F, 0xFFFFFFFF, 0xFFC93490, 0xFFF27FC6)
+    }
+}
+
+/** Feeds the neutral palette to the MiuiX widgets (switches, sliders, sheets, dialogs). */
+private fun miuixColors(p: Palette): Colors {
+    val track = if (p.dark) Color(0xFF3A3D43) else Color(0xFFDCDEE2)
+    return if (p.dark) {
+        darkColorScheme(
+            primary = p.ink, onPrimary = p.page, primaryVariant = p.ink, onPrimaryVariant = p.page,
+            secondary = track, onSecondary = Color(0xFFB9BDC4),
+            background = p.page, onBackground = p.ink, surface = p.page, onSurface = p.ink,
+            surfaceVariant = p.sheet, surfaceContainer = p.sheet, surfaceContainerHigh = p.fill, surfaceContainerHighest = p.fill,
+            onSurfaceContainer = p.ink, onSurfaceSecondary = p.ink, onSurfaceVariantSummary = p.sub, onSurfaceVariantActions = p.faint,
+            sliderBackground = p.fill, sliderKeyPoint = p.faint, sliderKeyPointForeground = p.faint,
+        )
+    } else {
+        lightColorScheme(
+            primary = p.ink, onPrimary = p.page, primaryVariant = p.ink, onPrimaryVariant = p.page,
+            secondary = track, onSecondary = Color.White,
+            background = p.page, onBackground = p.ink, surface = p.page, onSurface = p.ink,
+            surfaceVariant = p.sheet, surfaceContainer = p.sheet, surfaceContainerHigh = p.fill, surfaceContainerHighest = p.fill,
+            onSurfaceContainer = p.ink, onSurfaceSecondary = p.ink, onSurfaceVariantSummary = p.sub, onSurfaceVariantActions = p.faint,
+            sliderBackground = p.fill, sliderKeyPoint = p.faint, sliderKeyPointForeground = p.faint,
         )
     }
-    MiuixTheme(controller = controller, content = content)
 }
 
 @Composable
-fun isAppInDarkTheme(themeMode: ThemeMode): Boolean = when (themeMode) {
-    ThemeMode.System -> isSystemInDarkTheme()
-    ThemeMode.Light -> false
-    ThemeMode.Dark -> true
-}
-
-/** Domain colors carried over from the original app so genres/difficulties stay recognisable. */
-object MaiColors {
-    fun genre(genre: Genre): Color = when (genre) {
-        Genre.POPS -> Color(0xFFFF9C24)
-        Genre.NICONICO -> Color(0xFF12B4FF)
-        Genre.TOUHOU -> Color(0xFFCA6FEB)
-        Genre.VARIETY -> Color(0xFF55C934)
-        Genre.MAIMAI -> Color(0xFFFF4646)
-        Genre.ONGEKI_CHUNI -> Color(0xFF319DF8)
-        Genre.UTAGE -> Color(0xFFDC39B8)
+fun AppTheme(themeMode: ThemeMode, content: @Composable () -> Unit) {
+    ApplyAppearance(themeMode)
+    val dark = when (themeMode) {
+        ThemeMode.System -> isSystemInDarkTheme()
+        ThemeMode.Light -> false
+        ThemeMode.Dark -> true
     }
-
-    fun difficulty(difficulty: Difficulty): Color = when (difficulty) {
-        Difficulty.BASIC -> Color(0xFF45C94D)
-        Difficulty.ADVANCED -> Color(0xFFF5A40C)
-        Difficulty.EXPERT -> Color(0xFFFF5E73)
-        Difficulty.MASTER -> Color(0xFF9F51DC)
-        Difficulty.REMASTER -> Color(0xFFC97BEA)
-        Difficulty.UTAGE, Difficulty.UTAGE_2P -> Color(0xFFDC39B8)
+    val palette = if (dark) DarkPalette else LightPalette
+    val colors = remember(palette) { miuixColors(palette) }
+    val numerals = FontFamily(Font(Res.font.baloo2_bold, FontWeight.Bold))
+    MiuixTheme(colors = colors) {
+        CompositionLocalProvider(
+            LocalPalette provides palette,
+            LocalNumerals provides numerals,
+            content = content,
+        )
     }
-
-    val DxGold = Color(0xFFF2B33D)
-    val Positive = Color(0xFF2DB56B)
-    val Negative = Color(0xFFE5484D)
 }

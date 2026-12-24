@@ -97,12 +97,25 @@ data class Best50(
     val newTotal: Int get() = new.sumOf { it.rating }
     val total: Int get() = oldTotal + newTotal
 
+    /** How much the total rises if this chart reaches [rating]. */
+    fun gain(songId: Int, levelIndex: Int, isNewSong: Boolean, rating: Int): Int {
+        val list = if (isNewSong) new else old
+        val counted = list.firstOrNull { it.songId == songId && it.levelIndex == levelIndex }
+        val replaced = counted?.rating ?: if (list.size < size(isNewSong)) 0 else list.last().rating
+        return (rating - replaced).coerceAtLeast(0)
+    }
+
     companion object {
+        private const val OLD_SIZE = 35
+        private const val NEW_SIZE = 15
+
+        fun size(isNewSong: Boolean): Int = if (isNewSong) NEW_SIZE else OLD_SIZE
+
         fun from(records: List<Record>, isNewSong: (Int) -> Boolean?): Best50 {
             val sorted = records.filterNot { it.isUtage }.sortedByDescending { it.rating }
             return Best50(
-                old = sorted.filter { isNewSong(it.songId) == false }.take(35),
-                new = sorted.filter { isNewSong(it.songId) != false }.take(15),
+                old = sorted.filter { isNewSong(it.songId) == false }.take(OLD_SIZE),
+                new = sorted.filter { isNewSong(it.songId) != false }.take(NEW_SIZE),
             )
         }
     }

@@ -1,38 +1,33 @@
 package com.kevinxu.remaidata.ui.songs
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kevinxu.remaidata.data.model.ChartType
-import com.kevinxu.remaidata.data.model.Difficulty
 import com.kevinxu.remaidata.data.model.GameVersion
 import com.kevinxu.remaidata.data.model.Genre
-import com.kevinxu.remaidata.ui.components.ChipFlow
-import com.kevinxu.remaidata.ui.components.FilterChip
+import com.kevinxu.remaidata.ui.components.Choice
+import com.kevinxu.remaidata.ui.components.ChoiceFlow
+import com.kevinxu.remaidata.ui.components.Num
+import com.kevinxu.remaidata.ui.components.PrimaryButton
+import com.kevinxu.remaidata.ui.components.PageMargin
+import com.kevinxu.remaidata.ui.components.QuietButton
+import com.kevinxu.remaidata.ui.components.RangePicker
 import com.kevinxu.remaidata.ui.components.formatDs
-import com.kevinxu.remaidata.ui.theme.MaiColors
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.RangeSlider
+import com.kevinxu.remaidata.ui.theme.Mai
 import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
 /** [onChange] takes a transform of the latest filter, so quick successive edits never overwrite each other. */
@@ -45,122 +40,81 @@ fun FilterSheet(
 ) {
     OverlayBottomSheet(
         show = show,
-        title = "筛选与排序",
+        backgroundColor = Mai.palette.sheet,
+        cornerRadius = 16.dp,
+        insideMargin = DpSize(PageMargin, 0.dp),
         onDismissRequest = onDismiss,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 560.dp)
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding(),
-        ) {
-            SheetLabel("排序")
-            TabRowWithContour(
-                tabs = SortMode.entries.map { it.label },
-                selectedTabIndex = filter.sort.ordinal,
-                onTabSelected = { index -> onChange { it.copy(sort = SortMode.entries[index]) } },
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("只看收藏", fontSize = 16.sp, color = MiuixTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-                Switch(checked = filter.favoritesOnly, onCheckedChange = { checked -> onChange { it.copy(favoritesOnly = checked) } })
-            }
-
-            SheetLabel("谱面类型")
-            ChipFlow {
-                ChartType.entries.forEach { type ->
-                    FilterChip(
-                        label = type.label,
-                        selected = type in filter.types,
-                        onClick = { onChange { it.copy(types = it.types.toggle(type)) } },
-                    )
+        Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+            Column(Modifier.weight(1f, fill = false).heightIn(max = 540.dp).verticalScroll(rememberScrollState())) {
+                Label("排序", top = 0.dp)
+                ChoiceFlow {
+                    SortMode.entries.forEach { mode ->
+                        Choice(mode.label, filter.sort == mode, { onChange { it.copy(sort = mode) } })
+                    }
                 }
-            }
 
-            SheetLabel("分类")
-            ChipFlow {
-                Genre.entries.forEach { genre ->
-                    val color = MaiColors.genre(genre)
-                    FilterChip(
-                        label = genre.label,
-                        selected = genre in filter.genres,
-                        accent = color,
-                        dotColor = color,
-                        onClick = { onChange { it.copy(genres = it.genres.toggle(genre)) } },
-                    )
+                Row(Modifier.fillMaxWidth().padding(top = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("定数", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Mai.palette.ink, modifier = Modifier.weight(1f))
+                    Num("${formatDs(filter.dsMin.toDouble())} – ${formatDs(filter.dsMax.toDouble())}", 18.sp)
                 }
-            }
-
-            SheetLabel("版本")
-            ChipFlow {
-                GameVersion.entries.forEach { version ->
-                    FilterChip(
-                        label = version.shortTitle,
-                        selected = version in filter.versions,
-                        onClick = { onChange { it.copy(versions = it.versions.toggle(version)) } },
-                    )
-                }
-            }
-
-            SheetLabel("定数  ${formatDs(filter.dsMin.toDouble())} – ${formatDs(filter.dsMax.toDouble())}")
-            ChipFlow {
-                FilterChip(
-                    label = "任意难度",
-                    selected = filter.difficulty == null,
-                    onClick = { onChange { it.copy(difficulty = null) } },
+                RangePicker(
+                    value = filter.dsMin..filter.dsMax,
+                    onValueChange = { range ->
+                        onChange { it.copy(dsMin = range.start.snapToTenth(), dsMax = range.endInclusive.snapToTenth()) }
+                    },
+                    bounds = SongFilter.DS_MIN..SongFilter.DS_MAX,
+                    label = "定数",
                 )
-                Difficulty.standard.forEach { d ->
-                    FilterChip(
-                        label = d.short,
-                        selected = filter.difficulty == d,
-                        accent = MaiColors.difficulty(d),
-                        onClick = { onChange { it.copy(difficulty = if (it.difficulty == d) null else d) } },
-                    )
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            RangeSlider(
-                value = filter.dsMin..filter.dsMax,
-                onValueChange = { range ->
-                    onChange { it.copy(dsMin = range.start.snapToTenth(), dsMax = range.endInclusive.snapToTenth()) }
-                },
-                valueRange = SongFilter.DS_MIN..SongFilter.DS_MAX,
-                showKeyPoints = true,
-                keyPoints = listOf(7f, 10f, 12f, 13f, 14f),
-            )
 
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                TextButton(
-                    text = "重置",
-                    onClick = { onChange { SongFilter() } },
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(
-                    text = "完成",
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 4.dp)
+                        .toggleable(filter.favoritesOnly, role = Role.Switch) { checked -> onChange { it.copy(favoritesOnly = checked) } }
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("只看收藏", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Mai.palette.ink, modifier = Modifier.weight(1f))
+                    Switch(checked = filter.favoritesOnly, onCheckedChange = null)
+                }
+
+                Label("谱面", top = 14.dp)
+                ChoiceFlow {
+                    ChartType.entries.forEach { type ->
+                        Choice(type.label, type in filter.types, { onChange { it.copy(types = it.types.toggle(type)) } })
+                    }
+                }
+
+                Label("分类")
+                ChoiceFlow {
+                    Genre.entries.filter { it != Genre.UTAGE }.forEach { genre ->
+                        Choice(genre.label, genre in filter.genres, { onChange { it.copy(genres = it.genres.toggle(genre)) } })
+                    }
+                }
+
+                Label("版本")
+                ChoiceFlow {
+                    GameVersion.entries.reversed().forEach { version ->
+                        Choice(version.shortTitle, version in filter.versions, { onChange { it.copy(versions = it.versions.toggle(version)) } })
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                QuietButton("重置", { onChange { SongFilter(lens = it.lens) } }, Modifier.weight(1f))
+                PrimaryButton("完成", onDismiss, Modifier.weight(2f))
             }
         }
     }
 }
 
 @Composable
-private fun SheetLabel(text: String) {
+private fun Label(text: String, top: Dp = 24.dp) {
     Text(
         text = text,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        modifier = Modifier.padding(top = 20.dp, bottom = 10.dp),
+        fontSize = 15.sp,
+        fontWeight = FontWeight.Bold,
+        color = Mai.palette.ink,
+        modifier = Modifier.padding(top = top, bottom = 10.dp),
     )
 }
 

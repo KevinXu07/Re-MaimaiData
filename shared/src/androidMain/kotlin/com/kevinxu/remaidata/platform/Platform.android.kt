@@ -3,8 +3,14 @@ package com.kevinxu.remaidata.platform
 import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.Context
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.toClipEntry
+import androidx.core.view.WindowCompat
+import com.kevinxu.remaidata.data.local.ThemeMode
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.okhttp.OkHttp
@@ -37,3 +43,15 @@ actual fun createHttpClient(config: HttpClientConfig<*>.() -> Unit): HttpClient 
 }
 
 actual fun plainTextClipEntry(text: String): ClipEntry = ClipData.newPlainText("text", text).toClipEntry()
+
+@Composable
+actual fun ApplyAppearance(themeMode: ThemeMode) {
+    val window = LocalActivity.current?.window ?: return
+    val dark = if (themeMode == ThemeMode.System) isSystemInDarkTheme() else themeMode == ThemeMode.Dark
+    SideEffect {
+        WindowCompat.getInsetsController(window, window.decorView).run {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
+}

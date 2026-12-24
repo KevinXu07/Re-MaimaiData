@@ -5,21 +5,22 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.kevinxu.remaidata.data.model.Chart
 import com.kevinxu.remaidata.data.model.ChartType
 import com.kevinxu.remaidata.data.model.Difficulty
 import com.kevinxu.remaidata.data.model.GameVersion
 import com.kevinxu.remaidata.data.model.Genre
 import com.kevinxu.remaidata.data.model.Song
 
-enum class SortMode(val label: String) { Newest("最新"), DsDesc("定数 ↓"), DsAsc("定数 ↑"), Title("标题") }
+enum class SortMode(val label: String) { Newest("最新"), DsDesc("定数从高到低"), DsAsc("定数从低到高"), Title("标题") }
 
 @Immutable
 data class SongFilter(
+    /** Difficulty the library is viewed through: which chart each row shows, sorts and filters by. */
+    val lens: Difficulty = Difficulty.MASTER,
     val genres: Set<Genre> = emptySet(),
     val versions: Set<GameVersion> = emptySet(),
     val types: Set<ChartType> = emptySet(),
-    /** Difficulty the constant range applies to; null = any chart of the song. */
-    val difficulty: Difficulty? = null,
     val dsMin: Float = DS_MIN,
     val dsMax: Float = DS_MAX,
     val favoritesOnly: Boolean = false,
@@ -27,14 +28,14 @@ data class SongFilter(
 ) {
     val hasDsRange: Boolean get() = dsMin > DS_MIN || dsMax < DS_MAX
 
-    /** Number of active constraints, shown as a badge on the filter button. */
+    /** Number of constraints set in the filter sheet. */
     val activeCount: Int
-        get() = listOf(genres.isNotEmpty(), versions.isNotEmpty(), types.isNotEmpty(), hasDsRange, favoritesOnly, difficulty != null)
-            .count { it }
+        get() = listOf(genres.isNotEmpty(), versions.isNotEmpty(), types.isNotEmpty(), hasDsRange, favoritesOnly).count { it }
 
     companion object {
         const val DS_MIN = 1f
         const val DS_MAX = 15f
+        val Lenses = Difficulty.standard + Difficulty.UTAGE
     }
 }
 
@@ -48,6 +49,10 @@ class SongBrowserState {
 
 data class SearchOptions(val aliases: Boolean, val charter: Boolean)
 
+/** A song together with the chart its row shows. */
+@Immutable
+data class SongHit(val song: Song, val chart: Chart)
+
 /** Ignores case and whitespace; pinyin keyboards insert spaces while composing ("pan do ra"). */
 private fun String.searchKey(): String = filterNot(Char::isWhitespace).lowercase()
 
@@ -57,31 +62,33 @@ fun filterSongs(
     filter: SongFilter,
     favorites: Set<Int>,
     options: SearchOptions,
-): List<Song> {
+): List<SongHit> {
     val q = query.searchKey()
     val numericId = q.toIntOrNull()
-    val result = songs.filter { song ->
-        if (filter.favoritesOnly && song.id !in favorites) return@filter false
-        if (filter.genres.isNotEmpty() && song.genre !in filter.genres) return@filter false
-        if (filter.types.isNotEmpty() && song.type !in filter.types) return@filter false
-        if (filter.versions.isNotEmpty() && GameVersion.of(song.version) !in filter.versions) return@filter false
-        if (filter.hasDsRange || filter.difficulty != null) {
-            val charts = filter.difficulty?.let { d -> listOfNotNull(song.chart(d)) } ?: song.charts
-            if (charts.none { it.ds >= filter.dsMin - 1e-6 && it.ds <= filter.dsMax + 1e-6 }) return@filter false
-        }
-        if (q.isEmpty()) return@filter true
-        if (numericId != null && song.id == numericId) return@filter true
+    // Someone looking for a particular song should find it even when it lacks the difficulty in view.
+    val anyDifficulty = q.isNotEmpty() || filter.favoritesOnly
+
+    fun matches(song: Song): Boolean = q.isEmpty() ||
+        (numericId != null && song.id == numericId) ||
         song.title.searchKey().contains(q) ||
-            song.titleKana.searchKey().contains(q) ||
-            song.artist.searchKey().contains(q) ||
-            (options.aliases && song.aliases.any { it.searchKey().contains(q) }) ||
-            (options.charter && song.charts.any { it.charter.searchKey().contains(q) })
+        song.titleKana.searchKey().contains(q) ||
+        song.artist.searchKey().contains(q) ||
+        (options.aliases && song.aliases.any { it.searchKey().contains(q) }) ||
+        (options.charter && song.charts.any { it.charter.searchKey().contains(q) })
+
+    val hits = songs.mapNotNull { song ->
+        if (filter.favoritesOnly && song.id !in favorites) return@mapNotNull null
+        if (filter.genres.isNotEmpty() && song.genre !in filter.genres) return@mapNotNull null
+        if (filter.types.isNotEmpty() && song.type !in filter.types) return@mapNotNull null
+        if (filter.versions.isNotEmpty() && GameVersion.of(song.version) !in filter.versions) return@mapNotNull null
+        val chart = song.chart(filter.lens) ?: (if (anyDifficulty) song.charts.lastOrNull() else null) ?: return@mapNotNull null
+        if (filter.hasDsRange && (chart.ds < filter.dsMin - 1e-4 || chart.ds > filter.dsMax + 1e-4)) return@mapNotNull null
+        if (matches(song)) SongHit(song, chart) else null
     }
-    val dsKey: (Song) -> Double = { s -> filter.difficulty?.let { s.chart(it)?.ds } ?: s.maxDs }
     return when (filter.sort) {
-        SortMode.Newest -> result
-        SortMode.DsDesc -> result.sortedByDescending(dsKey)
-        SortMode.DsAsc -> result.sortedBy(dsKey)
-        SortMode.Title -> result.sortedBy { it.titleKana.ifBlank { it.title }.lowercase() }
+        SortMode.Newest -> hits
+        SortMode.DsDesc -> hits.sortedByDescending { it.chart.ds }
+        SortMode.DsAsc -> hits.sortedBy { it.chart.ds }
+        SortMode.Title -> hits.sortedBy { it.song.titleKana.ifBlank { it.song.title }.lowercase() }
     }
 }

@@ -1,59 +1,27 @@
 package com.kevinxu.remaidata.ui.settings
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kevinxu.remaidata.LocalAppGraph
-import com.kevinxu.remaidata.data.local.AccentPalette
 import com.kevinxu.remaidata.data.local.ThemeMode
 import com.kevinxu.remaidata.data.remote.DataUpdateInfo
-import com.kevinxu.remaidata.platform.platformName
 import com.kevinxu.remaidata.ui.LocalAppVersion
-import com.kevinxu.remaidata.ui.components.ListPage
-import com.kevinxu.remaidata.ui.components.LocalToaster
-import com.kevinxu.remaidata.ui.components.clickableNoRipple
-import com.kevinxu.remaidata.ui.components.section
+import com.kevinxu.remaidata.ui.components.*
 import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Route
+import com.kevinxu.remaidata.ui.theme.Mai
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 import kotlin.time.Instant
 
 @Composable
@@ -64,157 +32,103 @@ fun SettingsPage(bottomInset: Dp) {
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
+    val player by graph.player.player.collectAsStateWithLifecycle()
     val library by graph.songs.library.collectAsStateWithLifecycle()
     val stats by graph.songs.chartStats.collectAsStateWithLifecycle()
     val appVersion = LocalAppVersion.current
 
-    var checkingData by remember { mutableStateOf(false) }
-    var refreshingStats by remember { mutableStateOf(false) }
-    var checkingApp by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf<String?>(null) }
     var pendingUpdate by remember { mutableStateOf<DataUpdateInfo?>(null) }
 
-    val palettes = AccentPalette.entries.filter { it != AccentPalette.Wallpaper || platformName == "Android" }
+    fun <T> run(id: String, failure: String, block: suspend () -> T, onSuccess: (T) -> Unit) {
+        if (busy != null) return
+        busy = id
+        scope.launch {
+            runCatching { block() }
+                .onSuccess(onSuccess)
+                .onFailure { toaster.show("$failure：${it.message ?: "网络错误"}") }
+            busy = null
+        }
+    }
 
-    ListPage(
-        title = "设置",
-        bottomInset = bottomInset,
-        overlay = { DataUpdateDialog(pendingUpdate) { pendingUpdate = null } },
+    LazyColumn(
+        Modifier.fillMaxSize().statusBarsPadding().overScrollVertical(),
+        contentPadding = PaddingValues(bottom = bottomInset + 16.dp),
     ) {
-        section(key = "appearance", title = "外观") {
-            OverlayDropdownPreference(
-                title = "深色模式",
-                items = ThemeMode.entries.map { it.label },
-                selectedIndex = settings.themeMode.ordinal,
-                onSelectedIndexChange = { i -> graph.settings.update { it.copy(themeMode = ThemeMode.entries[i]) } },
-            )
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text("主题色", fontSize = 16.sp, color = MiuixTheme.colorScheme.onSurface)
-                Text(
-                    settings.accent.label,
-                    fontSize = 13.sp,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(top = 2.dp, bottom = 12.dp),
-                )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
-                    items(palettes, key = { it.name }) { palette ->
-                        AccentSwatch(palette, selected = palette == settings.accent) {
-                            graph.settings.update { it.copy(accent = palette) }
-                        }
-                    }
+        item(key = "account") {
+            SectionTitle("账号")
+            if (settings.token == null) {
+                LineItem("登录水鱼", onClick = { navigator.push(Route.Login) })
+            } else {
+                LineItem(
+                    title = settings.currentUser.orEmpty(),
+                    note = player?.data?.syncedAt?.let { "上次同步 ${formatTime(it)}" },
+                    onClick = { navigator.push(Route.Login) },
+                ) { Value("切换") }
+                LineItem("退出登录", titleColor = Mai.palette.alert, onClick = { scope.launch { graph.player.logout() } })
+            }
+        }
+        item(key = "appearance") {
+            SectionTitle("外观")
+            Row(Modifier.padding(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ThemeMode.entries.forEach { mode ->
+                    Choice(
+                        label = mode.label,
+                        selected = settings.themeMode == mode,
+                        onClick = { graph.settings.update { it.copy(themeMode = mode) } },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }
-
-        section(key = "search", title = "搜索") {
-            SwitchPreference(
-                checked = settings.searchAliases,
-                onCheckedChange = { v -> graph.settings.update { it.copy(searchAliases = v) } },
-                title = "搜索别名",
-                summary = "按社区别名匹配乐曲",
-            )
-            SwitchPreference(
-                checked = settings.searchCharter,
-                onCheckedChange = { v -> graph.settings.update { it.copy(searchCharter = v) } },
-                title = "搜索谱师",
-                summary = "按谱面作者匹配乐曲",
-            )
+        item(key = "search") {
+            SectionTitle("搜索时包含")
+            ToggleItem("别名", settings.searchAliases, { v -> graph.settings.update { it.copy(searchAliases = v) } })
+            ToggleItem("谱师", settings.searchCharter, { v -> graph.settings.update { it.copy(searchCharter = v) } })
         }
-
-        section(key = "data", title = "数据") {
-            ArrowPreference(
-                title = "曲目数据",
-                summary = if (checkingData) "正在检查…" else "版本 ${library?.dataVersion.orEmpty()} · ${library?.songs?.size ?: 0} 首 · 点按检查更新",
+        item(key = "data") {
+            SectionTitle("数据")
+            LineItem(
+                title = "更新曲目",
+                note = "${library?.songs?.size ?: 0} 首，版本 ${library?.dataVersion.orEmpty()}",
                 onClick = {
-                    if (checkingData) return@ArrowPreference
-                    checkingData = true
-                    scope.launch {
-                        runCatching { graph.songs.checkDataUpdate() }
-                            .onSuccess { info -> if (info == null) toaster.show("已是最新数据") else pendingUpdate = info }
-                            .onFailure { toaster.show("检查失败：${it.message ?: "网络错误"}") }
-                        checkingData = false
+                    run("songs", "检查失败", { graph.songs.checkDataUpdate() }) { info ->
+                        if (info == null) toaster.show("曲目已是最新") else pendingUpdate = info
                     }
                 },
-            )
-            ArrowPreference(
-                title = "谱面统计",
-                summary = when {
-                    refreshingStats -> "正在更新…"
-                    stats.isEmpty() -> "尚未下载 · 点按更新"
-                    else -> "更新于 ${formatDate(settings.chartStatsUpdatedAt)} · 点按刷新"
-                },
-                onClick = {
-                    if (refreshingStats) return@ArrowPreference
-                    refreshingStats = true
-                    scope.launch {
-                        runCatching { graph.songs.refreshChartStats(force = true) }
-                            .onSuccess { toaster.show("谱面统计已更新") }
-                            .onFailure { toaster.show("更新失败：${it.message ?: "网络错误"}") }
-                        refreshingStats = false
-                    }
-                },
-            )
+            ) { if (busy == "songs") Ring(20.dp) }
+            LineItem(
+                title = "更新谱面统计",
+                note = if (stats.isEmpty()) "还没有下载" else "更新于 ${formatDate(settings.chartStatsUpdatedAt)}",
+                onClick = { run("stats", "更新失败", { graph.songs.refreshChartStats(force = true) }) { toaster.show("谱面统计已更新") } },
+            ) { if (busy == "stats") Ring(20.dp) }
         }
-
-        section(key = "about", title = "关于") {
-            ArrowPreference(
-                title = "检查应用更新",
-                summary = if (checkingApp) "正在检查…" else "当前版本 $appVersion",
+        item(key = "app") {
+            SectionTitle("应用")
+            LineItem(
+                title = "检查更新",
+                note = "当前版本 $appVersion",
                 onClick = {
-                    if (checkingApp) return@ArrowPreference
-                    checkingApp = true
-                    scope.launch {
-                        runCatching { graph.api.fetchAppUpdateInfo() }
-                            .onSuccess { info ->
-                                val remote = info.version
-                                if (remote != null && isNewer(remote, appVersion) && !info.url.isNullOrBlank()) {
-                                    toaster.show("发现新版本 $remote")
-                                    uriHandler.openUri(info.url)
-                                } else {
-                                    toaster.show("已是最新版本")
-                                }
-                            }
-                            .onFailure { toaster.show("检查失败：${it.message ?: "网络错误"}") }
-                        checkingApp = false
+                    run("app", "检查失败", { graph.api.fetchAppUpdateInfo() }) { info ->
+                        val remote = info.version
+                        if (remote != null && isNewer(remote, appVersion) && !info.url.isNullOrBlank()) {
+                            toaster.show("发现新版本 $remote")
+                            uriHandler.openUri(info.url)
+                        } else {
+                            toaster.show("已是最新版本")
+                        }
                     }
                 },
-            )
-            ArrowPreference(
-                title = "关于 MaimaiData",
-                summary = "开源许可、致谢与反馈",
-                onClick = { navigator.push(Route.About) },
-            )
+            ) { if (busy == "app") Ring(20.dp) }
+            LineItem("关于", onClick = { navigator.push(Route.About) })
         }
     }
+    DataUpdateDialog(pendingUpdate) { pendingUpdate = null }
 }
 
 @Composable
-private fun AccentSwatch(palette: AccentPalette, selected: Boolean, onClick: () -> Unit) {
-    val isSelected = selected
-    val ring by animateColorAsState(if (selected) MiuixTheme.colorScheme.onSurface else Color.Transparent, label = "swatchRing")
-    val inner by animateDpAsState(
-        if (selected) 30.dp else 36.dp,
-        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-        label = "swatchSize",
-    )
-    val brush = when (palette) {
-        AccentPalette.Wallpaper -> Brush.sweepGradient(listOf(Color(0xFFFF6FA8), Color(0xFFFFC93C), Color(0xFF5BE3B4), Color(0xFF6C8CFF), Color(0xFFFF6FA8)))
-        AccentPalette.Classic -> Brush.linearGradient(listOf(Color(0xFF3482FF), Color(0xFF3482FF)))
-        else -> Brush.linearGradient(listOf(Color(palette.argb!!), Color(palette.argb).copy(alpha = 0.7f)))
-    }
-    Box(
-        Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .border(2.dp, ring, CircleShape)
-            .clickableNoRipple(onClick)
-            .semantics {
-                contentDescription = palette.label
-                this.selected = isSelected
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.size(inner).clip(CircleShape).background(brush))
-    }
+private fun Value(text: String) {
+    Text(text, fontSize = 15.sp, color = Mai.palette.sub)
 }
 
 internal fun isNewer(remote: String, local: String): Boolean {
@@ -228,8 +142,13 @@ internal fun isNewer(remote: String, local: String): Boolean {
     return false
 }
 
-private fun formatDate(epochMillis: Long): String {
-    if (epochMillis <= 0) return "-"
+private fun formatTime(epochMillis: Long): String {
     val t = Instant.fromEpochMilliseconds(epochMillis).toLocalDateTime(TimeZone.currentSystemDefault())
-    return "${t.year}/${t.month.ordinal + 1}/${t.day}"
+    fun Int.p() = toString().padStart(2, '0')
+    return "${t.month.ordinal + 1}月${t.day}日 ${t.hour.p()}:${t.minute.p()}"
+}
+
+private fun formatDate(epochMillis: Long): String {
+    val t = Instant.fromEpochMilliseconds(epochMillis).toLocalDateTime(TimeZone.currentSystemDefault())
+    return "${t.month.ordinal + 1}月${t.day}日"
 }

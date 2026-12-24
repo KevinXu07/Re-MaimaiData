@@ -8,7 +8,7 @@ import top.yukonga.miuix.kmp.nav.core.NavKey
 @Serializable
 sealed interface Route : NavKey {
     @Serializable data object Main : Route
-    @Serializable data class SongDetail(val songId: Int) : Route
+    @Serializable data class SongDetail(val songId: Int, val chart: Int? = null) : Route
     @Serializable data class CoverViewer(val songId: Int) : Route
     @Serializable data object Login : Route
     @Serializable data object RatingCalculator : Route

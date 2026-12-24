@@ -1,0 +1,293 @@
+package com.kevinxu.remaidata.ui.components
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.kevinxu.remaidata.data.model.ChartType
+import com.kevinxu.remaidata.data.model.Difficulty
+import com.kevinxu.remaidata.ui.theme.Mai
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.Text
+import kotlin.math.roundToInt
+
+/** Horizontal margin shared by every page. */
+val PageMargin = 20.dp
+
+@Composable
+fun Modifier.clickableNoRipple(onClick: () -> Unit): Modifier = clickable(
+    interactionSource = remember { MutableInteractionSource() },
+    indication = null,
+    onClick = onClick,
+)
+
+/** Text in the numeral face. */
+@Composable
+fun Num(text: String, size: TextUnit, modifier: Modifier = Modifier, color: Color = Mai.palette.ink) {
+    Text(text, modifier, style = Mai.numerals(size, color), maxLines = 1, softWrap = false)
+}
+
+/** Number that rolls to its next value like a counter wheel. */
+@Composable
+fun RollingNum(text: String, size: TextUnit, modifier: Modifier = Modifier, color: Color = Mai.palette.ink) {
+    AnimatedContent(
+        targetState = text,
+        transitionSpec = {
+            (slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it * 2 / 3 } + fadeIn(tween(200))) togetherWith
+                (slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { -it * 2 / 3 } + fadeOut(tween(120))) using
+                SizeTransform(clip = false)
+        },
+        contentAlignment = Alignment.CenterEnd,
+        modifier = modifier,
+        label = "rollingNum",
+    ) { Num(it, size, color = color) }
+}
+
+/** Integer that counts to its target. */
+@Composable
+fun CountingNum(value: Int, size: TextUnit, modifier: Modifier = Modifier, color: Color = Mai.palette.ink) {
+    val anim = remember { Animatable(0f) }
+    LaunchedEffect(value) { anim.animateTo(value.toFloat(), tween(700, easing = FastOutSlowInEasing)) }
+    Num(anim.value.roundToInt().toString(), size, modifier, color)
+}
+
+/** Pulls a large left-aligned number onto the page margin; fixed-width digits carry space on their left. */
+fun Modifier.opticalStart(size: TextUnit): Modifier = offset { IntOffset(-(size.toPx() * 0.055f).roundToInt(), 0) }
+
+/** Achievement rate with a small percent sign. */
+@Composable
+fun Achievement(value: Double, size: TextUnit, modifier: Modifier = Modifier, color: Color = Mai.palette.ink) {
+    Text(
+        text = buildAnnotatedString {
+            append(formatAchievement(value).dropLast(1))
+            withStyle(SpanStyle(fontSize = size * 0.62f)) { append(" %") }
+        },
+        modifier = modifier,
+        style = Mai.numerals(size, color),
+        maxLines = 1,
+        softWrap = false,
+    )
+}
+
+/** Constant on a solid block in its difficulty's color. */
+@Composable
+fun DifficultyTag(text: String, difficulty: Difficulty, modifier: Modifier = Modifier) {
+    val tone = Mai.tone(difficulty)
+    Box(
+        modifier.widthIn(min = 38.dp).clip(RoundedCornerShape(4.dp)).background(tone.block).padding(horizontal = 6.dp, vertical = 2.dp),
+        contentAlignment = Alignment.Center,
+    ) { Num(text, 13.sp, color = tone.onBlock) }
+}
+
+/** "DX" or "SD" mark that tells apart the two chart sets of a song. */
+@Composable
+fun TypeMark(type: ChartType, modifier: Modifier = Modifier) {
+    Box(modifier.clip(RoundedCornerShape(3.dp)).background(Mai.palette.fill).padding(horizontal = 4.dp, vertical = 1.dp)) {
+        Num(if (type == ChartType.DX) "DX" else "SD", 11.sp, color = Mai.palette.sub)
+    }
+}
+
+/** Option in a set. Selected options are solid ink. */
+@Composable
+fun Choice(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val p = Mai.palette
+    val fill by animateColorAsState(if (selected) p.ink else p.fill, tween(160), label = "choiceFill")
+    val text by animateColorAsState(if (selected) p.page else p.ink, tween(160), label = "choiceText")
+    Box(
+        modifier
+            .height(36.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(fill)
+            .selectable(selected = selected, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 13.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(label, fontSize = 14.sp, color = text, maxLines = 1) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ChoiceFlow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) { content() }
+}
+
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing: String? = null, top: Dp = 28.dp) {
+    Row(
+        modifier.fillMaxWidth().padding(start = PageMargin, end = PageMargin, top = top, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Mai.palette.ink, modifier = Modifier.weight(1f))
+        if (trailing != null) Num(trailing, 15.sp, color = Mai.palette.sub)
+    }
+}
+
+/** List line that switches something on or off; the whole line is the control. */
+@Composable
+fun ToggleItem(title: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, note: String? = null) {
+    LineItem(
+        title = title,
+        note = note,
+        modifier = modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+    ) { Switch(checked = checked, onCheckedChange = null) }
+}
+
+/** One line of a list: title and optional note on the left, anything on the right. */
+@Composable
+fun LineItem(
+    title: String,
+    modifier: Modifier = Modifier,
+    note: String? = null,
+    titleColor: Color = Mai.palette.ink,
+    onClick: (() -> Unit)? = null,
+    trailing: @Composable (() -> Unit)? = null,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = PageMargin, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 16.sp, color = titleColor)
+            if (note != null) Text(note, fontSize = 13.sp, color = Mai.palette.sub, modifier = Modifier.padding(top = 2.dp))
+        }
+        if (trailing != null) {
+            Spacer(Modifier.width(16.dp))
+            trailing()
+        }
+    }
+}
+
+@Composable
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, busy: Boolean = false) {
+    val p = Mai.palette
+    Box(
+        modifier
+            .height(50.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(p.ink)
+            .clickable(enabled = !busy, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (busy) Ring(22.dp, p.page) else Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = p.page)
+    }
+}
+
+@Composable
+fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val p = Mai.palette
+    Box(
+        modifier.height(50.dp).clip(RoundedCornerShape(8.dp)).background(p.fill).clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, fontSize = 16.sp, color = p.ink) }
+}
+
+@Composable
+fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = Mai.palette.ink) {
+    Box(modifier.heightIn(min = 44.dp).clickableNoRipple(onClick), contentAlignment = Alignment.Center) {
+        Text(text, fontSize = 15.sp, color = color, maxLines = 1)
+    }
+}
+
+/** Busy indicator shaped like the cabinet's ring of eight buttons, lit one after another. */
+@Composable
+fun Ring(size: Dp, color: Color = Mai.palette.ink, modifier: Modifier = Modifier) {
+    val head by rememberInfiniteTransition(label = "ring").animateFloat(
+        initialValue = 0f,
+        targetValue = 8f,
+        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
+        label = "ringHead",
+    )
+    Canvas(modifier.size(size)) {
+        val stroke = this.size.minDimension * 0.15f
+        val inset = Offset(stroke / 2, stroke / 2)
+        val box = Size(this.size.width - stroke, this.size.height - stroke)
+        repeat(8) { i ->
+            val age = ((head - i + 8f) % 8f) / 8f
+            drawArc(color.copy(alpha = 1f - age * 0.85f), -90f + i * 45f + 6f, 33f, false, inset, box, style = Stroke(stroke))
+        }
+    }
+}
+
+@Composable
+fun EmptyNote(title: String, modifier: Modifier = Modifier, message: String? = null, action: @Composable (() -> Unit)? = null) {
+    Column(modifier.fillMaxWidth().padding(horizontal = PageMargin, vertical = 40.dp)) {
+        Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Mai.palette.ink)
+        if (message != null) {
+            Text(message, fontSize = 15.sp, lineHeight = 22.sp, color = Mai.palette.sub, modifier = Modifier.padding(top = 6.dp))
+        }
+        if (action != null) {
+            Spacer(Modifier.height(20.dp))
+            action()
+        }
+    }
+}
+
+/** Single-line text that yields to its neighbours. */
+@Composable
+fun RowScope.FlexText(text: String, size: TextUnit, color: Color, weight: FontWeight? = null) {
+    Text(text, fontSize = size, color = color, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+}
+
+@Composable
+fun SplashScreen() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Ring(56.dp) }
+}
+
+/** Thin bar filled to [fraction]. */
+@Composable
+fun Gauge(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 4.dp) {
+    val filled = remember { Animatable(0f) }
+    LaunchedEffect(fraction) { filled.animateTo(fraction.coerceIn(0f, 1f), tween(500, easing = FastOutSlowInEasing)) }
+    val track = Mai.palette.fill
+    Canvas(modifier.fillMaxWidth().height(height)) {
+        val corner = CornerRadius(size.height / 2)
+        drawRoundRect(track, cornerRadius = corner)
+        if (filled.value > 0f) drawRoundRect(color, size = Size((size.width * filled.value).coerceAtLeast(size.height), size.height), cornerRadius = corner)
+    }
+}

@@ -13,13 +13,13 @@ enum class ChartType(val label: String) {
 }
 
 enum class Difficulty(val label: String, val short: String) {
-    BASIC("Basic", "BAS"),
-    ADVANCED("Advanced", "ADV"),
-    EXPERT("Expert", "EXP"),
-    MASTER("Master", "MAS"),
-    REMASTER("Re:Master", "ReM"),
-    UTAGE("宴", "宴"),
-    UTAGE_2P("宴 · 2P", "宴2P"),
+    BASIC("BASIC", "BAS"),
+    ADVANCED("ADVANCED", "ADV"),
+    EXPERT("EXPERT", "EXP"),
+    MASTER("MASTER", "MAS"),
+    REMASTER("Re:MASTER", "ReM"),
+    UTAGE("宴会场", "宴"),
+    UTAGE_2P("宴会场 2P", "2P"),
     ;
 
     companion object {

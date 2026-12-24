@@ -33,6 +33,25 @@ data class Record(
 
     val rank: Rank get() = Rank.of(achievements)
 
+    val comboLabel: String?
+        get() = when (fc) {
+            "fc" -> "FC"
+            "fcp" -> "FC+"
+            "ap" -> "AP"
+            "app" -> "AP+"
+            else -> null
+        }
+
+    val syncLabel: String?
+        get() = when (fs) {
+            "sync" -> "SYNC"
+            "fs" -> "FS"
+            "fsp" -> "FS+"
+            "fsd" -> "FDX"
+            "fsdp" -> "FDX+"
+            else -> null
+        }
+
     private companion object {
         const val UTAGE_ID_START = 100_000
     }
@@ -56,21 +75,21 @@ data class PlayerData(
 )
 
 /** Achievement ranks from D to SSS+, with their lower bounds. */
-enum class Rank(val label: String, val minAchievement: Double, val icon: String) {
-    SSSP("SSS+", 100.5, "sssp"),
-    SSS("SSS", 100.0, "sss"),
-    SSP("SS+", 99.5, "ssp"),
-    SS("SS", 99.0, "ss"),
-    SP("S+", 98.0, "sp"),
-    S("S", 97.0, "s"),
-    AAA("AAA", 94.0, "aaa"),
-    AA("AA", 90.0, "aa"),
-    A("A", 80.0, "a"),
-    BBB("BBB", 75.0, "bbb"),
-    BB("BB", 70.0, "bb"),
-    B("B", 60.0, "b"),
-    C("C", 50.0, "c"),
-    D("D", 0.0, "d"),
+enum class Rank(val label: String, val minAchievement: Double) {
+    SSSP("SSS+", 100.5),
+    SSS("SSS", 100.0),
+    SSP("SS+", 99.5),
+    SS("SS", 99.0),
+    SP("S+", 98.0),
+    S("S", 97.0),
+    AAA("AAA", 94.0),
+    AA("AA", 90.0),
+    A("A", 80.0),
+    BBB("BBB", 75.0),
+    BB("BB", 70.0),
+    B("B", 60.0),
+    C("C", 50.0),
+    D("D", 0.0),
     ;
 
     companion object {

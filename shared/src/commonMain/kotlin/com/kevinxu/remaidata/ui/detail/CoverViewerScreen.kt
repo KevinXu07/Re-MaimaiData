@@ -94,7 +94,7 @@ fun CoverViewerScreen(songId: Int) {
                 SongCover(
                     song = song,
                     large = true,
-                    cornerRadius = 0.dp,
+                    radius = 0.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)

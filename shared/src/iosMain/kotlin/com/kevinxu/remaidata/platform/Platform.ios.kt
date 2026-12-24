@@ -1,7 +1,10 @@
 package com.kevinxu.remaidata.platform
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.ClipEntry
+import com.kevinxu.remaidata.data.local.ThemeMode
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.darwin.Darwin
@@ -12,6 +15,9 @@ import okio.Path.Companion.toPath
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
+import platform.UIKit.UIApplication
+import platform.UIKit.UIUserInterfaceStyle
+import platform.UIKit.UIWindow
 
 actual val platformName: String = "iOS"
 
@@ -38,3 +44,15 @@ actual fun createHttpClient(config: HttpClientConfig<*>.() -> Unit): HttpClient 
 
 @OptIn(ExperimentalComposeUiApi::class)
 actual fun plainTextClipEntry(text: String): ClipEntry = ClipEntry.withPlainText(text)
+
+@Composable
+actual fun ApplyAppearance(themeMode: ThemeMode) {
+    LaunchedEffect(themeMode) {
+        val style = when (themeMode) {
+            ThemeMode.System -> UIUserInterfaceStyle.UIUserInterfaceStyleUnspecified
+            ThemeMode.Light -> UIUserInterfaceStyle.UIUserInterfaceStyleLight
+            ThemeMode.Dark -> UIUserInterfaceStyle.UIUserInterfaceStyleDark
+        }
+        UIApplication.sharedApplication.windows.forEach { (it as? UIWindow)?.overrideUserInterfaceStyle = style }
+    }
+}

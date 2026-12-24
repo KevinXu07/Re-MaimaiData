@@ -1,191 +1,149 @@
 package com.kevinxu.remaidata.ui.tools
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kevinxu.remaidata.data.model.Chart
+import com.kevinxu.remaidata.data.model.Difficulty
+import com.kevinxu.remaidata.data.model.GameVersion
+import com.kevinxu.remaidata.data.model.LevelLabels
 import com.kevinxu.remaidata.data.model.Record
 import com.kevinxu.remaidata.data.model.Song
-import com.kevinxu.remaidata.ui.components.ComboIcon
-import com.kevinxu.remaidata.ui.components.RankIcon
-import com.kevinxu.remaidata.ui.components.SongCover
-import com.kevinxu.remaidata.ui.components.clickableNoRipple
-import com.kevinxu.remaidata.ui.components.formatDecimal
-import com.kevinxu.remaidata.ui.theme.MaiColors
-import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.Card
+import com.kevinxu.remaidata.data.local.AppSettings
+import com.kevinxu.remaidata.data.repository.PlayerState
+import com.kevinxu.remaidata.data.repository.SongLibrary
+import com.kevinxu.remaidata.ui.components.*
+import com.kevinxu.remaidata.ui.theme.Mai
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/** One chart cell of a progress grid. */
+/** One chart of a progress grid. */
+@Immutable
 data class ProgressEntry(val song: Song, val chart: Chart, val record: Record?)
 
-/** Plate-style milestones counted over a set of charts. */
-data class Milestones(
-    val total: Int,
-    val played: Int,
-    val sss: Int,
-    val fc: Int,
-    val ap: Int,
-    val fdx: Int,
-) {
-    companion object {
-        fun of(entries: List<ProgressEntry>): Milestones {
-            val records = entries.mapNotNull { it.record }
-            return Milestones(
-                total = entries.size,
-                played = records.size,
-                sss = records.count { it.achievements >= 100.0 },
-                fc = records.count { it.fc in setOf("fc", "fcp", "ap", "app") },
-                ap = records.count { it.fc in setOf("ap", "app") },
-                fdx = records.count { it.fs in setOf("fsd", "fsdp") },
-            )
-        }
-    }
+/** Version shown on the version progress page: the last one picked, or the newest with songs. */
+fun selectedVersion(settings: AppSettings, library: SongLibrary?): GameVersion {
+    GameVersion.of(settings.lastVersionQuery)?.let { return it }
+    val present = library?.songs.orEmpty().mapTo(mutableSetOf()) { it.version }
+    return GameVersion.entries.lastOrNull { it.title in present } ?: GameVersion.entries.last()
 }
 
+fun selectedLevel(settings: AppSettings): String = settings.lastLevelQuery.takeIf { it in LevelLabels } ?: "13+"
+
+fun versionEntries(library: SongLibrary?, player: PlayerState?, version: GameVersion, difficulty: Difficulty): List<ProgressEntry> =
+    library?.songs.orEmpty()
+        .filter { it.version == version.title && !it.isUtage }
+        .mapNotNull { song -> song.chart(difficulty)?.let { ProgressEntry(song, it, player?.record(song.id, it.index)) } }
+        .sortedByDescending { it.chart.ds }
+
+fun levelEntries(library: SongLibrary?, player: PlayerState?, level: String): List<ProgressEntry> =
+    library?.songs.orEmpty()
+        .filter { !it.isUtage }
+        .flatMap { song ->
+            song.charts.filter { it.level == level }.map { ProgressEntry(song, it, player?.record(song.id, it.index)) }
+        }
+        .sortedByDescending { it.chart.ds }
+
+/** How many of [entries] are played and how many meet each plate requirement. */
 @Composable
-fun MilestoneCard(m: Milestones, labels: List<String>) {
-    val items = listOf(
-        Triple(labels[0], m.sss, Color(0xFFF2B33D)),
-        Triple(labels[1], m.fc, Color(0xFF2FB15A)),
-        Triple(labels[2], m.ap, Color(0xFFFF8A3D)),
-        Triple(labels[3], m.fdx, Color(0xFF2F80ED)),
+fun Milestones(entries: List<ProgressEntry>, versionPlates: Boolean) {
+    val records = entries.mapNotNull { it.record }
+    val rows = listOf(
+        (if (versionPlates) "将" else null) to "SSS" to records.count { it.achievements >= 100.0 },
+        (if (versionPlates) "极" else null) to "FC" to records.count { it.comboLabel != null },
+        (if (versionPlates) "神" else null) to "AP" to records.count { it.isAllPerfect },
+        (if (versionPlates) "舞舞" else null) to "FDX" to records.count { it.fs == "fsd" || it.fs == "fsdp" },
     )
-    Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text("${m.played}", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.onSurface)
-                Text(" / ${m.total} 已游玩", fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(bottom = 4.dp))
-            }
-            Spacer(Modifier.height(16.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-                items.forEachIndexed { i, (label, count, color) ->
-                    ProgressRing(label, count, m.total, color, i)
-                }
-            }
-        }
+    val total = entries.size
+    Column(Modifier.fillMaxWidth().padding(horizontal = PageMargin).padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        MilestoneRow(null, "已玩", records.size, total)
+        rows.forEach { (names, count) -> MilestoneRow(names.first, names.second, count, total) }
     }
 }
 
 @Composable
-private fun ProgressRing(label: String, count: Int, total: Int, color: Color, index: Int, size: Dp = 64.dp) {
-    val fraction = if (total == 0) 0f else count / total.toFloat()
-    val sweep = remember { Animatable(0f) }
-    LaunchedEffect(fraction) {
-        delay(80L * index)
-        sweep.animateTo(fraction, tween(900, easing = FastOutSlowInEasing))
-    }
-    val track = MiuixTheme.colorScheme.surfaceContainerHigh
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val stroke = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
-                drawArc(track, -90f, 360f, useCenter = false, style = stroke)
-                drawArc(color, -90f, 360f * sweep.value, useCenter = false, style = stroke)
-            }
-            Text(
-                text = formatDecimal(fraction * 100.0, 0) + "%",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MiuixTheme.colorScheme.onSurface,
-            )
+private fun MilestoneRow(plate: String?, requirement: String, count: Int, total: Int) {
+    val p = Mai.palette
+    Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.width(84.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (plate != null) Text(plate, fontSize = 15.sp, color = p.ink, maxLines = 1)
+            Text(requirement, fontSize = if (plate != null) 13.sp else 15.sp, color = if (plate != null) p.sub else p.ink, maxLines = 1)
         }
-        Spacer(Modifier.height(6.dp))
-        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = color)
-        Text("$count/$total", fontSize = 11.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+        Gauge(if (total == 0) 0f else count / total.toFloat(), p.ink, Modifier.weight(1f))
+        Box(Modifier.width(84.dp), contentAlignment = Alignment.CenterEnd) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Num("$count", 17.sp)
+                Num(" / $total", 13.sp, color = p.sub)
+            }
+        }
     }
 }
 
-/** Adds a titled group of cover tiles laid out [columns] per row. */
+private const val COLUMNS = 5
+
+/** Adds a titled group of jackets. [showDifficulty] underlines each with its difficulty color. */
 fun LazyListScope.progressGroup(
     key: String,
     title: String,
-    subtitle: String,
     entries: List<ProgressEntry>,
-    columns: Int,
-    showDifficultyBorder: Boolean,
-    onOpen: (Song) -> Unit,
+    showDifficulty: Boolean,
+    onOpen: (ProgressEntry) -> Unit,
 ) {
-    item(key = "$key-title") {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.Bottom) {
-            Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.onSurface)
-            Spacer(Modifier.size(8.dp))
-            Text(subtitle, fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(bottom = 2.dp))
+    item(key = "$key-title", contentType = "title") {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = PageMargin).padding(top = 26.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Num(title, 24.sp, Modifier.weight(1f))
+            Num("${entries.count { it.record != null }} / ${entries.size}", 14.sp, color = Mai.palette.sub)
         }
     }
-    entries.chunked(columns).forEachIndexed { rowIndex, row ->
-        item(key = "$key-row-$rowIndex") {
+    entries.chunked(COLUMNS).forEachIndexed { rowIndex, row ->
+        item(key = "$key-$rowIndex", contentType = "row") {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                Modifier.fillMaxWidth().padding(horizontal = PageMargin, vertical = 5.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                row.forEach { entry ->
-                    ProgressTile(entry, showDifficultyBorder, Modifier.weight(1f)) { onOpen(entry.song) }
-                }
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                row.forEach { entry -> ProgressTile(entry, showDifficulty, Modifier.weight(1f)) { onOpen(entry) } }
+                repeat(COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
 }
 
 @Composable
-private fun ProgressTile(entry: ProgressEntry, showDifficultyBorder: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun ProgressTile(entry: ProgressEntry, showDifficulty: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val p = Mai.palette
     val record = entry.record
-    val shape = RoundedCornerShape(12.dp)
-    Box(
-        modifier
-            .aspectRatio(1f)
-            .clip(shape)
-            .then(
-                if (showDifficultyBorder) {
-                    Modifier.border(2.dp, MaiColors.difficulty(entry.chart.difficulty), shape)
-                } else {
-                    Modifier
-                },
-            )
-            .clickableNoRipple(onClick),
+    val result = record?.let { listOfNotNull(it.rank.label, it.comboLabel).joinToString(" ") }
+    Column(
+        modifier.clickableNoRipple(onClick).clearAndSetSemantics {
+            contentDescription = "${entry.song.title} ${entry.chart.difficulty.label} ${result ?: "未游玩"}"
+        },
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        SongCover(entry.song, Modifier.fillMaxSize(), cornerRadius = 12.dp, grayscale = record == null)
-        if (record != null) {
+        SongCover(entry.song, Modifier.fillMaxWidth().aspectRatio(1f), radius = 5.dp, dimmed = record == null)
+        if (showDifficulty) {
             Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.6f))),
+                Modifier.padding(top = 3.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp))
+                    .background(Mai.tone(entry.chart.difficulty).block),
             )
-            RankIcon(record.rank, Modifier.align(Alignment.BottomStart).padding(4.dp), height = 14.dp)
-            Row(Modifier.align(Alignment.TopEnd).padding(2.dp)) {
-                ComboIcon(record.fc, size = 16.dp)
+        }
+        Row(Modifier.padding(top = 4.dp).height(14.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (record != null) {
+                Num(record.rank.label, 12.sp)
+                record.comboLabel?.let { Num(it, 12.sp, color = p.sub) }
+            } else if (!showDifficulty) {
+                Num(formatDs(entry.chart.ds), 12.sp, color = p.faint)
             }
         }
     }

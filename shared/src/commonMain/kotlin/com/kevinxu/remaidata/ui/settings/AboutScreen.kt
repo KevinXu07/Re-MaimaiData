@@ -1,81 +1,59 @@
 package com.kevinxu.remaidata.ui.settings
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kevinxu.remaidata.data.remote.MaimaiApi
-import com.kevinxu.remaidata.platform.platformName
 import com.kevinxu.remaidata.resources.Res
 import com.kevinxu.remaidata.resources.app_icon
 import com.kevinxu.remaidata.ui.LocalAppVersion
-import com.kevinxu.remaidata.ui.components.ListPage
-import com.kevinxu.remaidata.ui.components.enterAnimation
-import com.kevinxu.remaidata.ui.components.section
+import com.kevinxu.remaidata.ui.components.LineItem
+import com.kevinxu.remaidata.ui.components.Num
+import com.kevinxu.remaidata.ui.components.PageMargin
+import com.kevinxu.remaidata.ui.components.SectionTitle
+import com.kevinxu.remaidata.ui.components.SubPage
+import com.kevinxu.remaidata.ui.theme.Mai
 import org.jetbrains.compose.resources.painterResource
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private data class Credit(val title: String, val summary: String, val url: String)
+private data class Credit(val title: String, val note: String, val url: String)
 
 private val Credits = listOf(
-    Credit("PaperPig/MaimaiData", "原版 MaimaiData，本应用的前身", "https://github.com/PaperPig/MaimaiData"),
-    Credit("Diving-Fish 查分器", "谱面数据、谱面统计与成绩查询", "https://github.com/Diving-Fish/maimaidx-prober"),
-    Credit("Yuri-YuzuChaN/maimaiDX", "乐曲别名库", "https://github.com/Yuri-YuzuChaN/maimaiDX"),
-    Credit("bakapiano", "传分方案", "https://github.com/bakapiano/maimaidx-prober-updater-android"),
-    Credit("compose-miuix-ui", "MiuiX 界面组件库", "https://github.com/compose-miuix-ui/miuix"),
+    Credit("PaperPig/MaimaiData", "原版应用", "https://github.com/PaperPig/MaimaiData"),
+    Credit("Diving-Fish/maimaidx-prober", "谱面数据、统计与成绩", "https://github.com/Diving-Fish/maimaidx-prober"),
+    Credit("Yuri-YuzuChaN/maimaiDX", "乐曲别名", "https://github.com/Yuri-YuzuChaN/maimaiDX"),
+    Credit("bakapiano/maimaidx-prober-updater-android", "传分方案", "https://github.com/bakapiano/maimaidx-prober-updater-android"),
+    Credit("compose-miuix-ui/miuix", "界面组件", "https://github.com/compose-miuix-ui/miuix"),
+    Credit("EkType/Baloo2", "数字字体，SIL Open Font License 1.1", "https://github.com/EkType/Baloo2"),
 )
 
 @Composable
 fun AboutScreen() {
     val uriHandler = LocalUriHandler.current
-    ListPage(title = "关于", showBack = true) {
+    SubPage("关于") {
         item(key = "header") {
-            Column(
-                Modifier.fillMaxWidth().padding(vertical = 28.dp).enterAnimation(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Image(
-                    painter = painterResource(Res.drawable.app_icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(96.dp),
-                )
-                Spacer(Modifier.height(16.dp))
-                Text("MaimaiData", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.onSurface)
-                Text(
-                    "v${LocalAppVersion.current} · $platformName",
-                    fontSize = 14.sp,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                Text(
-                    "为舞萌DX 玩家打造的曲目与成绩工具",
-                    fontSize = 14.sp,
-                    color = MiuixTheme.colorScheme.onSurfaceSecondary,
-                    modifier = Modifier.padding(top = 10.dp),
-                )
+            Row(Modifier.padding(horizontal = PageMargin).padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(Res.drawable.app_icon), contentDescription = null, modifier = Modifier.size(64.dp))
+                Spacer(Modifier.width(16.dp))
+                Column {
+                    Num("MaimaiData", 26.sp)
+                    Num(LocalAppVersion.current, 16.sp, Modifier.padding(top = 4.dp), color = Mai.palette.sub)
+                }
             }
         }
-        section(key = "project", title = "项目") {
-            ArrowPreference(title = "GitHub", summary = "KevinXu07/Re-MaimaiData", onClick = { uriHandler.openUri(MaimaiApi.PROJECT_URL) })
-            ArrowPreference(title = "问题反馈", summary = "提交 Issue", onClick = { uriHandler.openUri("${MaimaiApi.PROJECT_URL}/issues") })
-            ArrowPreference(title = "开源许可", summary = "Apache License 2.0", onClick = { uriHandler.openUri("${MaimaiApi.PROJECT_URL}/blob/master/LICENSE") })
+        item(key = "project") {
+            SectionTitle("项目")
+            LineItem("源代码", note = "KevinXu07/Re-MaimaiData", onClick = { uriHandler.openUri(MaimaiApi.PROJECT_URL) })
+            LineItem("反馈问题", onClick = { uriHandler.openUri("${MaimaiApi.PROJECT_URL}/issues") })
+            LineItem("许可", note = "Apache License 2.0", onClick = { uriHandler.openUri("${MaimaiApi.PROJECT_URL}/blob/master/LICENSE") })
         }
-        section(key = "credits", title = "致谢") {
-            Credits.forEach { c ->
-                ArrowPreference(title = c.title, summary = c.summary, onClick = { uriHandler.openUri(c.url) })
-            }
+        item(key = "credits") {
+            SectionTitle("致谢")
+            Credits.forEach { c -> LineItem(c.title, note = c.note, onClick = { uriHandler.openUri(c.url) }) }
         }
     }
 }

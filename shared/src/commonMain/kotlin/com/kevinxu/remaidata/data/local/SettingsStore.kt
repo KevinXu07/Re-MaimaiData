@@ -13,24 +13,12 @@ import kotlinx.serialization.Serializable
 
 enum class ThemeMode(val label: String) { System("跟随系统"), Light("浅色"), Dark("深色") }
 
-/** Accent palettes; [Wallpaper] uses the system wallpaper on Android 12+ (falls back to Violet elsewhere). */
-enum class AccentPalette(val label: String, val argb: Long?) {
-    Violet("星紫", 0xFF7A5CFA),
-    Sakura("樱粉", 0xFFF2629A),
-    Ocean("海蓝", 0xFF2F80ED),
-    Mint("薄荷", 0xFF1FB58F),
-    Sunset("落日", 0xFFFF8A3D),
-    Wallpaper("壁纸取色", null),
-    Classic("经典 MIUI", null),
-}
-
 @Serializable
 data class SavedAccount(val username: String, val password: String? = null)
 
 @Serializable
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.System,
-    val accent: AccentPalette = AccentPalette.Violet,
     val searchAliases: Boolean = true,
     val searchCharter: Boolean = false,
     val favorites: Set<Int> = emptySet(),

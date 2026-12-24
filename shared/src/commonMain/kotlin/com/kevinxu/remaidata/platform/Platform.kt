@@ -1,6 +1,8 @@
 package com.kevinxu.remaidata.platform
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ClipEntry
+import com.kevinxu.remaidata.data.local.ThemeMode
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import okio.FileSystem
@@ -20,3 +22,7 @@ expect fun createHttpClient(config: HttpClientConfig<*>.() -> Unit = {}): HttpCl
 
 /** Wraps plain text for the Compose clipboard. */
 expect fun plainTextClipEntry(text: String): ClipEntry
+
+/** Makes system-drawn parts (status bar icons, keyboard) follow the theme chosen in the app. */
+@Composable
+expect fun ApplyAppearance(themeMode: ThemeMode)
