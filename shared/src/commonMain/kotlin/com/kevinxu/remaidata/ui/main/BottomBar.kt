@@ -1,11 +1,10 @@
 package com.kevinxu.remaidata.ui.main
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -25,42 +24,66 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.kevinxu.remaidata.ui.theme.Mai
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
+import top.yukonga.miuix.kmp.basic.FloatingToolbarDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.BlendColorEntry
+import top.yukonga.miuix.kmp.blur.BlurDefaults
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.highlight.Highlight
+import top.yukonga.miuix.kmp.blur.textureBlur
 
 /** The main pages, in bar order. */
 internal enum class Tab(val title: String) { Songs("曲库"), Scores("成绩"), Tools("工具"), Settings("设置") }
 
 /**
- * Bar with one equal cell per page. [nearness] tells how close the pager is to a page, 0 to 1, so icons fill
- * and empty along with a swipe instead of switching at the end of it.
+ * MiuiX's floating bar over the page, frosted with what [backdrop] has behind it, or solid without one.
+ * [nearness] tells how close the pager is to a page, 0 to 1, so icons fill and empty along with a swipe
+ * instead of switching at the end of it.
  */
 @Composable
-internal fun BottomBar(selected: Tab, nearness: (Tab) -> Float, onSelect: (Tab) -> Unit) {
+internal fun BottomBar(backdrop: LayerBackdrop?, selected: Tab, nearness: (Tab) -> Float, onSelect: (Tab) -> Unit) {
     val p = Mai.palette
-    Column(Modifier.fillMaxWidth().background(p.page)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(p.fill))
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().height(56.dp).selectableGroup()) {
-            Tab.entries.forEach { tab ->
-                val near = nearness(tab)
-                val color = lerp(p.sub, p.ink, near)
-                Column(
-                    Modifier.weight(1f).fillMaxHeight().selectable(
-                        selected = tab == selected,
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        role = Role.Tab,
-                        onClick = { onSelect(tab) },
-                    ),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    TabIcon(tab, near, color)
-                    Text(tab.title, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = color, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
-                }
+    val glass = remember(p.sheet) { listOf(BlendColorEntry(p.sheet.copy(alpha = if (p.dark) 0.68f else 0.72f))) }
+    FloatingNavigationBar(
+        modifier = if (backdrop != null) {
+            Modifier.textureBlur(
+                backdrop = backdrop,
+                shape = BarShape,
+                blurRadius = 25f,
+                colors = BlurDefaults.blurColors(blendColors = glass),
+                highlight = if (p.dark) Highlight.GlassStrokeMiddleDark else Highlight.GlassStrokeMiddleLight,
+            )
+        } else {
+            Modifier
+        },
+        color = if (backdrop != null) Color.Transparent else p.sheet,
+        cornerRadius = BarCorner,
+    ) {
+        Tab.entries.forEach { tab ->
+            val near = nearness(tab)
+            val color = lerp(p.sub, p.ink, near)
+            Column(
+                Modifier.size(width = 58.dp, height = BarHeight).selectable(
+                    selected = tab == selected,
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Tab,
+                    onClick = { onSelect(tab) },
+                ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                TabIcon(tab, near, color)
+                Text(tab.title, fontSize = 10.sp, fontWeight = FontWeight.Medium, color = color, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
             }
         }
     }
 }
+
+private val BarHeight = 56.dp
+private val BarCorner = FloatingToolbarDefaults.CornerRadius
+private val BarShape = RoundedCornerShape(BarCorner)
 
 /** Icon that is an outline at [fill] 0 and solid at 1, on a 24-unit grid. */
 @Composable

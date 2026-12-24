@@ -41,6 +41,7 @@ kotlin {
             implementation(libs.miuix.preference)
             implementation(libs.miuix.nav)
             implementation(libs.miuix.squircle)
+            implementation(libs.miuix.blur)
 
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

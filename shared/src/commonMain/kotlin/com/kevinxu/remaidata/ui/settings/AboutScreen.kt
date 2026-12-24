@@ -12,10 +12,12 @@ import com.kevinxu.remaidata.data.remote.MaimaiApi
 import com.kevinxu.remaidata.resources.Res
 import com.kevinxu.remaidata.resources.app_icon
 import com.kevinxu.remaidata.ui.LocalAppVersion
+import com.kevinxu.remaidata.ui.components.Block
+import com.kevinxu.remaidata.ui.components.BlockTitle
+import com.kevinxu.remaidata.ui.components.Chevron
 import com.kevinxu.remaidata.ui.components.LineItem
 import com.kevinxu.remaidata.ui.components.Num
 import com.kevinxu.remaidata.ui.components.PageMargin
-import com.kevinxu.remaidata.ui.components.SectionTitle
 import com.kevinxu.remaidata.ui.components.SubPage
 import com.kevinxu.remaidata.ui.theme.Mai
 import org.jetbrains.compose.resources.painterResource
@@ -33,7 +35,6 @@ private val Credits = listOf(
 
 @Composable
 fun AboutScreen() {
-    val uriHandler = LocalUriHandler.current
     SubPage("关于") {
         item(key = "header") {
             Row(Modifier.padding(horizontal = PageMargin).padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -46,14 +47,22 @@ fun AboutScreen() {
             }
         }
         item(key = "project") {
-            SectionTitle("项目")
-            LineItem("源代码", note = "KevinXu07/Re-MaimaiData", onClick = { uriHandler.openUri(MaimaiApi.PROJECT_URL) })
-            LineItem("反馈问题", onClick = { uriHandler.openUri("${MaimaiApi.PROJECT_URL}/issues") })
-            LineItem("许可", note = "Apache License 2.0", onClick = { uriHandler.openUri("${MaimaiApi.PROJECT_URL}/blob/master/LICENSE") })
+            BlockTitle("项目", top = 28.dp)
+            Block {
+                LinkItem("源代码", "KevinXu07/Re-MaimaiData", MaimaiApi.PROJECT_URL)
+                LinkItem("反馈问题", null, "${MaimaiApi.PROJECT_URL}/issues")
+                LinkItem("许可", "Apache License 2.0", "${MaimaiApi.PROJECT_URL}/blob/master/LICENSE")
+            }
         }
         item(key = "credits") {
-            SectionTitle("致谢")
-            Credits.forEach { c -> LineItem(c.title, note = c.note, onClick = { uriHandler.openUri(c.url) }) }
+            BlockTitle("致谢")
+            Block { Credits.forEach { LinkItem(it.title, it.note, it.url) } }
         }
     }
+}
+
+@Composable
+private fun LinkItem(title: String, note: String?, url: String) {
+    val uriHandler = LocalUriHandler.current
+    LineItem(title, note = note, onClick = { uriHandler.openUri(url) }) { Chevron() }
 }

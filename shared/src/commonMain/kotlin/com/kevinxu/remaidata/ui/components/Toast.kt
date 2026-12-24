@@ -51,7 +51,7 @@ class Toaster {
 
 val LocalToaster = staticCompositionLocalOf { Toaster() }
 
-/** Short message above the bottom bar; place once at the root above all content. */
+/** Short message above the floating bar; place once at the root above all content. */
 @Composable
 fun ToastHost(toaster: Toaster) {
     LaunchedEffect(toaster.serial) {
@@ -60,7 +60,7 @@ fun ToastHost(toaster: Toaster) {
             toaster.hide()
         }
     }
-    Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 64.dp), contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 92.dp), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(
             visible = toaster.visible,
             enter = fadeIn(tween(160)) + slideInVertically(tween(220)) { it / 2 },

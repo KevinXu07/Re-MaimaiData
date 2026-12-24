@@ -1,5 +1,6 @@
 package com.kevinxu.remaidata.ui.scores
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -108,22 +109,23 @@ fun LoginScreen() {
             )
         }
         if (settings.accounts.isNotEmpty()) {
-            item(key = "saved-title") { SectionTitle("保存的账号") }
-            settings.accounts.forEach { account ->
-                item(key = "account-${account.username}") {
-                    val current = account.username == settings.currentUser
-                    LineItem(
-                        title = account.username,
-                        modifier = Modifier.animateItem(),
-                        note = if (current) "正在使用" else null,
-                        onClick = {
-                            username = account.username
-                            password = account.password.orEmpty()
-                            if (account.password != null && !current) submit()
-                        },
-                    ) {
-                        IconButton(onClick = { graph.player.forgetAccount(account.username) }, modifier = Modifier.offset(x = 11.dp)) {
-                            Icon(MiuixIcons.Close, contentDescription = "删除账号 ${account.username}", Modifier.size(18.dp), tint = Mai.palette.sub)
+            item(key = "saved") {
+                BlockTitle("保存的账号")
+                Block(Modifier.animateContentSize()) {
+                    settings.accounts.forEach { account ->
+                        val current = account.username == settings.currentUser
+                        LineItem(
+                            title = account.username,
+                            note = if (current) "正在使用" else null,
+                            onClick = {
+                                username = account.username
+                                password = account.password.orEmpty()
+                                if (account.password != null && !current) submit()
+                            },
+                        ) {
+                            IconButton(onClick = { graph.player.forgetAccount(account.username) }, modifier = Modifier.offset(x = 11.dp)) {
+                                Icon(MiuixIcons.Close, contentDescription = "删除账号 ${account.username}", Modifier.size(18.dp), tint = Mai.palette.sub)
+                            }
                         }
                     }
                 }

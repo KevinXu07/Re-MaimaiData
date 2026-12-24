@@ -202,6 +202,54 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing: String? 
     }
 }
 
+/** Side margin of the [LineItem]s below: the page's, or a smaller one inside a [Block]. */
+private val LocalLineMargin = compositionLocalOf { PageMargin }
+
+/** Solid block that holds lines belonging together. */
+@Composable
+fun Block(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    CompositionLocalProvider(LocalLineMargin provides 16.dp) {
+        Column(
+            modifier.padding(horizontal = PageMargin).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Mai.palette.fill),
+            content = content,
+        )
+    }
+}
+
+/** Quiet heading over a [Block]. */
+@Composable
+fun BlockTitle(text: String, top: Dp = 22.dp) {
+    Text(
+        text,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.Medium,
+        color = Mai.palette.sub,
+        modifier = Modifier.padding(horizontal = PageMargin).padding(top = top, bottom = 8.dp),
+    )
+}
+
+/** Line that does something in place. [action] names it on the right and gives way to a ring while [busy]. */
+@Composable
+fun ActionItem(title: String, note: String, action: String, busy: Boolean, onClick: () -> Unit) {
+    LineItem(title, note = note, onClick = onClick) {
+        AnimatedContent(
+            targetState = busy,
+            transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) },
+            contentAlignment = Alignment.CenterEnd,
+            label = "action",
+        ) { if (it) Ring(20.dp) else InsetLabel(action) }
+    }
+}
+
+/** Looks like a small button on a [Block]; the click belongs to whatever holds it. */
+@Composable
+fun InsetLabel(text: String, modifier: Modifier = Modifier, color: Color = Mai.palette.ink) {
+    Box(
+        modifier.height(32.dp).clip(RoundedCornerShape(7.dp)).background(Mai.palette.ink.copy(alpha = 0.08f)).padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = color, maxLines = 1) }
+}
+
 /** List line that switches something on or off; the whole line is the control. */
 @Composable
 fun ToggleItem(title: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, note: String? = null) {
@@ -227,7 +275,7 @@ fun LineItem(
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .heightIn(min = 56.dp)
-            .padding(horizontal = PageMargin, vertical = 10.dp),
+            .padding(horizontal = LocalLineMargin.current, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

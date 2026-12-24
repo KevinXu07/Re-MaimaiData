@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -33,6 +34,8 @@ fun VersionProgressScreen() {
     val entries = remember(library, player, version, difficulty) { versionEntries(library, player, version, difficulty) }
     val groups = remember(entries) { entries.groupBy { it.chart.level } }
 
+    var mark by rememberSaveable { mutableStateOf(ProgressMark.Grade) }
+
     SubPage("版本完成度") {
         item(key = "logo") {
             Box(Modifier.fillMaxWidth().height(112.dp).padding(horizontal = PageMargin).padding(bottom = 14.dp), contentAlignment = Alignment.CenterStart) {
@@ -54,8 +57,9 @@ fun VersionProgressScreen() {
             return@SubPage
         }
         item(key = "milestones") { Milestones(entries, versionPlates = true) }
+        item(key = "mark") { MarkPicker(mark) { mark = it } }
         groups.forEach { (level, list) ->
-            progressGroup("${version.name}-${difficulty.name}-$level", level, list, showDifficulty = false) {
+            progressGroup("${version.name}-${difficulty.name}-$level", level, list, mark) {
                 navigator.push(Route.SongDetail(it.song.id, it.chart.index))
             }
         }
@@ -74,6 +78,8 @@ fun LevelProgressScreen() {
     val entries = remember(library, player, level) { levelEntries(library, player, level) }
     val groups = remember(entries) { entries.groupBy { formatDs(it.chart.ds) } }
 
+    var mark by rememberSaveable { mutableStateOf(ProgressMark.Grade) }
+
     SubPage("等级完成度") {
         item(key = "levels") {
             Box(Modifier.padding(top = 8.dp)) {
@@ -87,8 +93,9 @@ fun LevelProgressScreen() {
             return@SubPage
         }
         item(key = "milestones") { Milestones(entries, versionPlates = false) }
+        item(key = "mark") { MarkPicker(mark) { mark = it } }
         groups.forEach { (ds, list) ->
-            progressGroup("$level-$ds", ds, list, showDifficulty = true) {
+            progressGroup("$level-$ds", ds, list, mark) {
                 navigator.push(Route.SongDetail(it.song.id, it.chart.index))
             }
         }

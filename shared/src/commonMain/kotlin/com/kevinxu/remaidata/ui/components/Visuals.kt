@@ -11,8 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -49,8 +47,6 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import kotlin.math.roundToInt
 
-private val Desaturated = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
-
 /** Jackets Diving-Fish has answered 404 for in this session, so that they are not asked for on every scroll. */
 private val missingCovers = mutableStateSetOf<String>()
 
@@ -60,7 +56,6 @@ fun SongCover(
     song: Song,
     modifier: Modifier = Modifier,
     radius: Dp = 6.dp,
-    dimmed: Boolean = false,
     /** Called once the jacket is there, or once it is certain that there is none. */
     onSettled: () -> Unit = {},
 ) {
@@ -82,8 +77,6 @@ fun SongCover(
             }
         },
         contentScale = ContentScale.Crop,
-        colorFilter = if (dimmed) Desaturated else null,
-        alpha = if (dimmed) 0.35f else 1f,
         modifier = modifier.clip(RoundedCornerShape(radius)).background(Mai.palette.fill),
     )
 }

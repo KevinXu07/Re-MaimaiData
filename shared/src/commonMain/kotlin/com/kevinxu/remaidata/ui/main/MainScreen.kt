@@ -20,12 +20,17 @@ import com.kevinxu.remaidata.ui.settings.SettingsPage
 import com.kevinxu.remaidata.ui.songs.FilterSheet
 import com.kevinxu.remaidata.ui.songs.SongBrowserState
 import com.kevinxu.remaidata.ui.songs.SongsPage
+import com.kevinxu.remaidata.ui.theme.Mai
 import com.kevinxu.remaidata.ui.tools.ToolsPage
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
@@ -46,8 +51,10 @@ fun MainScreen() {
         onBackCompleted = { tabs.select(Tab.Songs) },
     )
 
-    Scaffold(bottomBar = { BottomBar(tabs.selected, tabs::nearness, tabs::select) }) { inner ->
-        Box(Modifier.fillMaxSize().imePadding()) {
+    val backdrop = rememberPageBackdrop()
+
+    Scaffold(bottomBar = { BottomBar(backdrop, tabs.selected, tabs::nearness, tabs::select) }) { inner ->
+        Box(Modifier.fillMaxSize().then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier).imePadding()) {
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
@@ -72,6 +79,17 @@ fun MainScreen() {
             onDismiss = { browser.showFilter = false },
         )
         DataUpdateDialog(pendingUpdate) { graph.pendingDataUpdate.value = null }
+    }
+}
+
+/** What the bar blurs, or null where the system cannot run shaders (Android 12 and older). */
+@Composable
+private fun rememberPageBackdrop(): LayerBackdrop? {
+    if (!remember { isRuntimeShaderSupported() }) return null
+    val page = Mai.palette.page
+    return rememberLayerBackdrop {
+        drawRect(page)
+        drawContent()
     }
 }
 

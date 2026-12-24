@@ -43,7 +43,7 @@ data class Palette(
 @Immutable
 data class Tone(val block: Color, val onBlock: Color, val text: Color)
 
-private val LightPalette = Palette(
+internal val LightPalette = Palette(
     page = Color.White,
     sheet = Color.White,
     ink = Color(0xFF17181B),
@@ -54,7 +54,7 @@ private val LightPalette = Palette(
     dark = false,
 )
 
-private val DarkPalette = Palette(
+internal val DarkPalette = Palette(
     page = Color(0xFF111214),
     sheet = Color(0xFF1A1B1E),
     ink = Color(0xFFEDEEF0),
@@ -105,7 +105,7 @@ private fun tone(difficulty: Difficulty, dark: Boolean): Tone {
 
 /** Feeds the neutral palette to the MiuiX widgets (switches, sliders, sheets, dialogs). */
 private fun miuixColors(p: Palette): Colors {
-    val track = if (p.dark) Color(0xFF3A3D43) else Color(0xFFDCDEE2)
+    val track = if (p.dark) Color(0xFF44474E) else Color(0xFFCFD2D7)
     return if (p.dark) {
         darkColorScheme(
             primary = p.ink, onPrimary = p.page, primaryVariant = p.ink, onPrimaryVariant = p.page,

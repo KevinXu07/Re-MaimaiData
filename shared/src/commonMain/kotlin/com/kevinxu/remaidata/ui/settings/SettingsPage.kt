@@ -1,11 +1,31 @@
 package com.kevinxu.remaidata.ui.settings
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -17,12 +37,17 @@ import com.kevinxu.remaidata.ui.LocalAppVersion
 import com.kevinxu.remaidata.ui.components.*
 import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Route
+import com.kevinxu.remaidata.ui.scores.rememberBest50
+import com.kevinxu.remaidata.ui.theme.DarkPalette
+import com.kevinxu.remaidata.ui.theme.LightPalette
 import com.kevinxu.remaidata.ui.theme.Mai
+import com.kevinxu.remaidata.ui.theme.Palette
 import kotlin.time.Instant
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 @Composable
@@ -40,6 +65,7 @@ fun SettingsPage(bottomInset: Dp) {
 
     var busy by remember { mutableStateOf<String?>(null) }
     var pendingUpdate by remember { mutableStateOf<DataUpdateInfo?>(null) }
+    var leaving by remember { mutableStateOf(false) }
 
     fun <T> run(id: String, failure: String, block: suspend () -> T, onSuccess: (T) -> Unit) {
         if (busy != null) return
@@ -58,84 +84,177 @@ fun SettingsPage(bottomInset: Dp) {
     ) {
         item(key = "title") { PageTitle("设置") }
         item(key = "account") {
-            SectionTitle("账号", top = 8.dp)
-            if (settings.token == null) {
-                LineItem("登录水鱼", onClick = { navigator.push(Route.Login) }) { Chevron() }
-            } else {
-                LineItem(
-                    title = settings.currentUser.orEmpty(),
-                    note = player?.data?.syncedAt?.let { "上次同步 ${formatTime(it)}" },
-                    onClick = { navigator.push(Route.Login) },
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Value("切换")
-                        Chevron(Modifier.padding(start = 2.dp))
-                    }
-                }
-                LineItem("退出登录", titleColor = Mai.palette.alert, onClick = { scope.launch { graph.player.logout() } })
-            }
+            Account(
+                name = settings.currentUser.takeIf { settings.token != null },
+                rating = rememberBest50()?.total,
+                syncedAt = player?.data?.syncedAt,
+                onLogin = { navigator.push(Route.Login) },
+                onLogout = { leaving = true },
+            )
         }
         item(key = "appearance") {
-            SectionTitle("外观")
-            Row(Modifier.padding(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ThemeMode.entries.forEach { mode ->
-                    Choice(
-                        label = mode.label,
-                        selected = settings.themeMode == mode,
-                        onClick = { graph.settings.update { it.copy(themeMode = mode) } },
-                        modifier = Modifier.weight(1f),
-                    )
+            BlockTitle("外观")
+            Block {
+                Row(Modifier.fillMaxWidth().selectableGroup().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ThemeMode.entries.forEach { mode ->
+                        ThemeOption(mode, settings.themeMode == mode, Modifier.weight(1f)) { graph.settings.update { it.copy(themeMode = mode) } }
+                    }
                 }
             }
         }
         item(key = "search") {
-            SectionTitle("搜索时包含")
-            ToggleItem("别名", settings.searchAliases, { v -> graph.settings.update { it.copy(searchAliases = v) } })
-            ToggleItem("谱师", settings.searchCharter, { v -> graph.settings.update { it.copy(searchCharter = v) } })
+            BlockTitle("搜索")
+            Block {
+                ToggleItem("匹配别名", settings.searchAliases, { v -> graph.settings.update { it.copy(searchAliases = v) } }, note = "用俗称也能搜到歌")
+                ToggleItem("匹配谱师", settings.searchCharter, { v -> graph.settings.update { it.copy(searchCharter = v) } }, note = "用谱师的名字也能搜到歌")
+            }
         }
         item(key = "data") {
-            SectionTitle("数据")
-            LineItem(
-                title = "更新曲目",
-                note = "${library?.songs?.size ?: 0} 首，版本 ${library?.dataVersion.orEmpty()}",
-                onClick = {
-                    run("songs", "检查失败", { graph.songs.checkDataUpdate() }) { info ->
-                        if (info == null) toaster.show("曲目已是最新") else pendingUpdate = info
-                    }
-                },
-            ) { if (busy == "songs") Ring(20.dp) }
-            LineItem(
-                title = "更新谱面统计",
-                note = if (stats.isEmpty()) "还没有下载" else "更新于 ${formatDate(settings.chartStatsUpdatedAt)}",
-                onClick = { run("stats", "更新失败", { graph.songs.refreshChartStats(force = true) }) { toaster.show("谱面统计已更新") } },
-            ) { if (busy == "stats") Ring(20.dp) }
+            BlockTitle("数据")
+            Block {
+                ActionItem(
+                    title = "曲目",
+                    note = "${library?.songs?.size ?: 0} 首，版本 ${library?.dataVersion.orEmpty()}",
+                    action = "更新",
+                    busy = busy == "songs",
+                    onClick = {
+                        run("songs", "检查失败", { graph.songs.checkDataUpdate() }) { info ->
+                            if (info == null) toaster.show("曲目已是最新") else pendingUpdate = info
+                        }
+                    },
+                )
+                ActionItem(
+                    title = "谱面统计",
+                    note = if (stats.isEmpty()) "拟合定数和达成率分布" else "更新于 ${formatDate(settings.chartStatsUpdatedAt)}",
+                    action = if (stats.isEmpty()) "下载" else "更新",
+                    busy = busy == "stats",
+                    onClick = { run("stats", "更新失败", { graph.songs.refreshChartStats(force = true) }) { toaster.show("谱面统计已更新") } },
+                )
+            }
         }
         item(key = "app") {
-            SectionTitle("应用")
-            LineItem(
-                title = "检查更新",
-                note = "当前版本 $appVersion",
-                onClick = {
-                    run("app", "检查失败", { graph.api.fetchAppUpdateInfo() }) { info ->
-                        val remote = info.version
-                        if (remote != null && isNewer(remote, appVersion) && !info.url.isNullOrBlank()) {
-                            toaster.show("发现新版本 $remote")
-                            uriHandler.openUri(info.url)
-                        } else {
-                            toaster.show("已是最新版本")
+            BlockTitle("应用")
+            Block {
+                ActionItem(
+                    title = "版本",
+                    note = appVersion,
+                    action = "检查更新",
+                    busy = busy == "app",
+                    onClick = {
+                        run("app", "检查失败", { graph.api.fetchAppUpdateInfo() }) { info ->
+                            val remote = info.version
+                            if (remote != null && isNewer(remote, appVersion) && !info.url.isNullOrBlank()) {
+                                toaster.show("发现新版本 $remote")
+                                uriHandler.openUri(info.url)
+                            } else {
+                                toaster.show("已是最新版本")
+                            }
                         }
-                    }
-                },
-            ) { if (busy == "app") Ring(20.dp) }
-            LineItem("关于", onClick = { navigator.push(Route.About) }) { Chevron() }
+                    },
+                )
+                LineItem("关于", onClick = { navigator.push(Route.About) }) { Chevron() }
+            }
         }
     }
     DataUpdateDialog(pendingUpdate) { pendingUpdate = null }
+    LogoutDialog(leaving, onDismiss = { leaving = false }) {
+        leaving = false
+        scope.launch { graph.player.logout() }
+    }
+}
+
+/** Who is signed in, with everything that can be done about it. [name] is null when nobody is. */
+@Composable
+private fun Account(name: String?, rating: Int?, syncedAt: Long?, onLogin: () -> Unit, onLogout: () -> Unit) {
+    val p = Mai.palette
+    if (name == null) {
+        Block(Modifier.padding(top = 4.dp)) {
+            LineItem("登录水鱼", note = "同步成绩，查看 B50、推分建议和完成度", onClick = onLogin) { Chevron() }
+        }
+        return
+    }
+    Block(Modifier.padding(top = 4.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(name, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    if (syncedAt == null) "还没有同步成绩" else "${formatTime(syncedAt)} 同步",
+                    fontSize = 13.sp,
+                    color = p.sub,
+                    modifier = Modifier.padding(top = 3.dp),
+                )
+            }
+            if (rating != null) Num("$rating", 26.sp, Modifier.padding(start = 12.dp))
+        }
+        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AccountAction("切换账号", p.ink, onLogin)
+            AccountAction("退出登录", p.alert, onLogout)
+        }
+    }
 }
 
 @Composable
-private fun Value(text: String) {
-    Text(text, fontSize = 15.sp, color = Mai.palette.sub)
+private fun RowScope.AccountAction(text: String, color: Color, onClick: () -> Unit) {
+    Box(
+        Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(8.dp)).background(Mai.palette.ink.copy(alpha = 0.08f))
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = color) }
+}
+
+/** Theme choice drawn as the page it leads to; "follow system" shows half of each. */
+@Composable
+private fun ThemeOption(mode: ThemeMode, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val p = Mai.palette
+    val ring by animateColorAsState(if (selected) p.ink else p.ink.copy(alpha = 0f), tween(160), label = "themeRing")
+    val label by animateColorAsState(if (selected) p.ink else p.sub, tween(160), label = "themeLabel")
+    Column(
+        modifier.selectable(
+            selected = selected,
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            role = Role.RadioButton,
+            onClick = onClick,
+        ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Canvas(
+            // The ring stands off the picture, or the dark one would look ringed all the time.
+            Modifier.fillMaxWidth().height(72.dp).border(2.dp, ring, RoundedCornerShape(10.dp)).padding(4.dp).clip(RoundedCornerShape(6.dp)),
+        ) {
+            if (mode != ThemeMode.Dark) miniature(LightPalette)
+            if (mode == ThemeMode.Dark) miniature(DarkPalette)
+            if (mode == ThemeMode.System) clipRect(left = size.width / 2) { miniature(DarkPalette) }
+        }
+        Text(mode.label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = label, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+/** A page in small: a title over two blocks. */
+private fun DrawScope.miniature(colors: Palette) {
+    drawRect(colors.page)
+    val left = 12.dp.toPx()
+    val corner = CornerRadius(3.dp.toPx())
+    drawRoundRect(colors.ink, Offset(left, 12.dp.toPx()), Size(size.width * 0.36f, 6.dp.toPx()), corner)
+    for (top in listOf(25.dp, 41.dp)) {
+        drawRoundRect(colors.fill, Offset(left, top.toPx()), Size(size.width - left * 2, 12.dp.toPx()), corner)
+    }
+}
+
+@Composable
+private fun LogoutDialog(show: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    OverlayDialog(
+        show = show,
+        title = "退出登录",
+        summary = "本机的成绩会删除，重新登录后再同步",
+        backgroundColor = Mai.palette.sheet,
+        onDismissRequest = onDismiss,
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuietButton("取消", onDismiss, Modifier.weight(1f))
+            PrimaryButton("退出", onConfirm, Modifier.weight(1f))
+        }
+    }
 }
 
 internal fun isNewer(remote: String, local: String): Boolean {

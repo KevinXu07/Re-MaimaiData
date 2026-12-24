@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- The blur library asks for Android 13. Below that MainScreen leaves it out and the bar is solid. -->
+    <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur, top.yukonga.miuix.kmp.shader" />
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Saving a picture needs no permission from Android 10 on. -->
