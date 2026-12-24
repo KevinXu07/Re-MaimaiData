@@ -49,9 +49,17 @@ private val IconSize = 96.dp
 private const val WINDOW = 164f / 192f
 private const val CORNER = 0.183f
 
-/** The icon draws back to this size before it opens; that takes the first [DRAW_BACK] of the time. */
-private const val DRAWN_BACK = 0.86f
-private const val DRAW_BACK = 0.22f
+/*
+ * The timeline in milliseconds. The icon draws back like something about to jump, then grows ever faster until
+ * its edges shoot off the screen. The content comes along on a curve of its own and lands softly after that.
+ */
+private const val GROW_FROM = 230f
+private const val GROW_TO = 730f
+private const val LAND_FROM = 570f
+private const val END = 1100f
+
+/** How small the icon gets before it grows. */
+private const val DRAWN_BACK = 0.84f
 
 /**
  * Starts on the app icon, where the system's launch screen leaves off. Once [ready], the icon becomes a window
@@ -60,9 +68,9 @@ private const val DRAW_BACK = 0.22f
 @Composable
 fun Opening(ready: Boolean, onOpened: () -> Unit, content: @Composable () -> Unit) {
     var opened by rememberSaveable { mutableStateOf(false) }
-    val time = remember { Animatable(if (ready && opened) 1f else 0f) }
+    val time = remember { Animatable(if (ready && opened) END else 0f) }
     val breath = remember { Animatable(0f) }
-    var done by remember { mutableStateOf(time.value == 1f) }
+    var done by remember { mutableStateOf(time.value == END) }
 
     LaunchedEffect(ready) {
         if (done) {
@@ -70,7 +78,7 @@ fun Opening(ready: Boolean, onOpened: () -> Unit, content: @Composable () -> Uni
         } else if (ready) {
             breath.animateTo(0f, tween(140))
             awaitSmoothFrames()
-            time.animateTo(1f, tween(920, easing = LinearEasing))
+            time.animateTo(END, tween(END.toInt(), easing = LinearEasing))
             opened = true
             done = true
             onOpened()
@@ -92,7 +100,7 @@ fun Opening(ready: Boolean, onOpened: () -> Unit, content: @Composable () -> Uni
         if (ready) {
             Box(
                 Modifier.fillMaxSize().graphicsLayer {
-                    val scale = lerp(0.86f, 1f, opening(time.value))
+                    val scale = lerp(0.82f, 1f, LandEasing.transform(fraction(time.value, LAND_FROM, END)))
                     scaleX = scale
                     scaleY = scale
                 },
@@ -110,7 +118,7 @@ fun Opening(ready: Boolean, onOpened: () -> Unit, content: @Composable () -> Uni
                 val corner = CornerRadius(side * CORNER)
                 hole.addRoundRect(RoundRect(window, corner))
                 // The icon dissolves into a blank page first, or the text behind it would show through its picture.
-                drawRoundRect(p.page, window.topLeft, window.size, corner, alpha = 1f - fraction(opening(time.value), 0.3f, 0.6f))
+                drawRoundRect(p.page, window.topLeft, window.size, corner, alpha = 1f - fraction(growth(time.value), 0.36f, 0.6f))
                 drawPath(hole, p.fill)
             }
         }
@@ -123,27 +131,27 @@ fun Opening(ready: Boolean, onOpened: () -> Unit, content: @Composable () -> Uni
                     val scale = iconScale(time.value, fullScale) * (1f + 0.05f * breath.value)
                     scaleX = scale
                     scaleY = scale
-                    alpha = 1f - fraction(opening(time.value), 0.1f, 0.45f)
+                    alpha = 1f - fraction(growth(time.value), 0.08f, 0.38f)
                 },
             )
         }
     }
 }
 
-private val OpeningEasing = CubicBezierEasing(0.45f, 0f, 0.3f, 1f)
+private val GrowEasing = CubicBezierEasing(0.6f, 0f, 0.9f, 0.5f)
+private val LandEasing = CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f)
 
-/** Progress of the growing part alone. */
-private fun opening(time: Float): Float = OpeningEasing.transform(((time - DRAW_BACK) / (1f - DRAW_BACK)).coerceIn(0f, 1f))
+private fun growth(time: Float): Float = GrowEasing.transform(fraction(time, GROW_FROM, GROW_TO))
 
 /** How far [value] is on its way from [start] to [end]. */
 private fun fraction(value: Float, start: Float, end: Float): Float = ((value - start) / (end - start)).coerceIn(0f, 1f)
 
-/** Growth is exponential, so that it looks equally fast at every size. */
+/** Growth is exponential, or it would look slower the larger the icon gets. */
 private fun iconScale(time: Float, full: Float): Float =
-    if (time < DRAW_BACK) {
-        lerp(1f, DRAWN_BACK, FastOutSlowInEasing.transform(time / DRAW_BACK))
+    if (time < GROW_FROM) {
+        lerp(1f, DRAWN_BACK, FastOutSlowInEasing.transform(time / GROW_FROM))
     } else {
-        DRAWN_BACK * (full / DRAWN_BACK).pow(opening(time))
+        DRAWN_BACK * (full / DRAWN_BACK).pow(growth(time))
     }
 
 /** Composing and drawing the content for the first time takes long frames; they should pass while nothing moves. */
