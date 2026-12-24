@@ -37,6 +37,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.FavoritesFill
+import top.yukonga.miuix.kmp.icon.extended.Filter
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 private val LensTabs = SongFilter.Lenses.map { DifficultyTab(it) }
@@ -90,6 +91,11 @@ fun SongsPage(bottomInset: Dp, state: SongBrowserState) {
                 interactionSource = searchFocus,
                 trailing = { Num("${hits.size}", 15.sp, Modifier.padding(end = 8.dp), color = Mai.palette.sub) },
             )
+            Spacer(Modifier.width(8.dp))
+            FilterButton(filter.activeCount) {
+                focusManager.clearFocus()
+                state.showFilter = true
+            }
             AnimatedVisibility(
                 visible = searching || state.query.isNotEmpty(),
                 enter = expandHorizontally() + fadeIn(),
@@ -143,6 +149,17 @@ fun SongsPage(bottomInset: Dp, state: SongBrowserState) {
                 )
             }
         }
+    }
+}
+
+/** Solid while filters narrow the list, with how many of them do. */
+@Composable
+private fun FilterButton(activeCount: Int, onClick: () -> Unit) {
+    val active = activeCount > 0
+    val color = if (active) Mai.palette.page else Mai.palette.ink
+    SmallButton(onClick, active = active, height = 46.dp) {
+        Icon(MiuixIcons.Filter, contentDescription = "筛选", modifier = Modifier.size(22.dp), tint = color)
+        if (active) Num("$activeCount", 17.sp, color = color)
     }
 }
 

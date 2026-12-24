@@ -29,18 +29,18 @@ import top.yukonga.miuix.kmp.basic.Text
 private const val LIST_SIZE = 30
 
 /** How many charts the promised total takes; about one visit to the arcade. */
-private const val GOAL_SIZE = 5
+internal const val GOAL_SIZE = 5
 
 /** Charts of one tab, and the total after reaching the first [GOAL_SIZE] of them. */
 @Immutable
-private data class Plan(val charts: List<Suggestion>, val totalAfter: Int)
+internal data class Plan(val charts: List<Suggestion>, val totalAfter: Int)
 
 @Immutable
-private data class Plans(val total: Int, val played: Plan, val unplayed: Plan)
+internal data class Plans(val total: Int, val played: Plan, val unplayed: Plan)
 
 /** Null until worked out, which takes too long for the main thread. */
 @Composable
-private fun rememberPlans(): Plans? {
+internal fun rememberPlans(): Plans? {
     val graph = LocalAppGraph.current
     val library by graph.songs.library.collectAsStateWithLifecycle()
     val stats by graph.songs.chartStats.collectAsStateWithLifecycle()

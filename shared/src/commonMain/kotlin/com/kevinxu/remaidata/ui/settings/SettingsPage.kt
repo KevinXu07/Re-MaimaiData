@@ -3,6 +3,7 @@ package com.kevinxu.remaidata.ui.settings
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.Dp
@@ -17,12 +18,12 @@ import com.kevinxu.remaidata.ui.components.*
 import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Route
 import com.kevinxu.remaidata.ui.theme.Mai
+import kotlin.time.Instant
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.utils.overScrollVertical
-import kotlin.time.Instant
 
 @Composable
 fun SettingsPage(bottomInset: Dp) {
@@ -55,16 +56,22 @@ fun SettingsPage(bottomInset: Dp) {
         Modifier.fillMaxSize().statusBarsPadding().overScrollVertical(),
         contentPadding = PaddingValues(bottom = bottomInset + 16.dp),
     ) {
+        item(key = "title") { PageTitle("设置") }
         item(key = "account") {
-            SectionTitle("账号")
+            SectionTitle("账号", top = 8.dp)
             if (settings.token == null) {
-                LineItem("登录水鱼", onClick = { navigator.push(Route.Login) })
+                LineItem("登录水鱼", onClick = { navigator.push(Route.Login) }) { Chevron() }
             } else {
                 LineItem(
                     title = settings.currentUser.orEmpty(),
                     note = player?.data?.syncedAt?.let { "上次同步 ${formatTime(it)}" },
                     onClick = { navigator.push(Route.Login) },
-                ) { Value("切换") }
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Value("切换")
+                        Chevron(Modifier.padding(start = 2.dp))
+                    }
+                }
                 LineItem("退出登录", titleColor = Mai.palette.alert, onClick = { scope.launch { graph.player.logout() } })
             }
         }
@@ -120,7 +127,7 @@ fun SettingsPage(bottomInset: Dp) {
                     }
                 },
             ) { if (busy == "app") Ring(20.dp) }
-            LineItem("关于", onClick = { navigator.push(Route.About) })
+            LineItem("关于", onClick = { navigator.push(Route.About) }) { Chevron() }
         }
     }
     DataUpdateDialog(pendingUpdate) { pendingUpdate = null }

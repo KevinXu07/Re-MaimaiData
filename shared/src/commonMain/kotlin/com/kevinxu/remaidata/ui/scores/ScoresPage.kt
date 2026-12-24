@@ -26,8 +26,11 @@ import com.kevinxu.remaidata.ui.components.*
 import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Route
 import com.kevinxu.remaidata.ui.theme.Mai
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Refresh
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 @Composable
@@ -69,7 +72,7 @@ private fun SignedIn(bottomInset: Dp) {
             pulled = true
             if (!syncing) sync()
         },
-        // Words only; the ring in the bottom bar already shows that a sync is running. [color] paints both
+        // Words only; the ring next to the total already shows that a sync is running. [color] paints both
         // the circle and the words, and a brush is the one thing in the text style that takes precedence.
         color = Color.Transparent,
         circleSize = 0.dp,
@@ -89,7 +92,16 @@ private fun SignedIn(bottomInset: Dp) {
                         Text(profile.nickname.ifBlank { profile.username }, fontSize = 15.sp, color = Mai.palette.sub, maxLines = 1)
                         CountingNum(best.total, 44.sp, Modifier.padding(top = 2.dp).opticalStart(44.sp))
                     }
-                    TextAction("B50 图片", { navigator.push(Route.Best50Picture) })
+                    Row(Modifier.padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SmallButton({ if (!syncing) sync() }) {
+                            if (syncing) {
+                                Ring(18.dp)
+                            } else {
+                                Icon(MiuixIcons.Refresh, contentDescription = "同步成绩", modifier = Modifier.size(18.dp), tint = Mai.palette.ink)
+                            }
+                        }
+                        SmallButton({ navigator.push(Route.Best50Picture) }) { Text("B50 图片", fontSize = 14.sp, color = Mai.palette.ink) }
+                    }
                 }
             }
             stickyHeader(key = "halves") {
@@ -117,11 +129,12 @@ private fun SignedIn(bottomInset: Dp) {
 private fun Floor(list: List<Record>, size: Int, onSuggest: () -> Unit) {
     val text = if (list.size < size) "还差 ${size - list.size} 首满 $size 首" else "单曲超过 ${list.last().rating} 可以涨分"
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = PageMargin).padding(top = 2.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onSuggest).heightIn(min = 46.dp).padding(horizontal = PageMargin),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, fontSize = 13.sp, color = Mai.palette.sub, modifier = Modifier.weight(1f))
-        TextAction("推分建议", onSuggest)
+        Text("推分建议", fontSize = 14.sp, color = Mai.palette.ink)
+        Chevron(Modifier.padding(start = 2.dp))
     }
 }
 

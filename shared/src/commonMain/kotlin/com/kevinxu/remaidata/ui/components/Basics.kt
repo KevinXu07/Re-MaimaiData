@@ -46,9 +46,12 @@ import androidx.compose.ui.unit.sp
 import com.kevinxu.remaidata.data.model.ChartType
 import com.kevinxu.remaidata.data.model.Difficulty
 import com.kevinxu.remaidata.ui.theme.Mai
+import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
-import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 
 /** Horizontal margin shared by every page. */
 val PageMargin = 20.dp
@@ -176,6 +179,18 @@ fun ChoiceFlow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     ) { content() }
 }
 
+/** Name of a main page, at the top of its list. */
+@Composable
+fun PageTitle(text: String) {
+    Text(
+        text,
+        fontSize = 26.sp,
+        fontWeight = FontWeight.Bold,
+        color = Mai.palette.ink,
+        modifier = Modifier.padding(horizontal = PageMargin).padding(top = 16.dp, bottom = 12.dp),
+    )
+}
+
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing: String? = null, top: Dp = 28.dp) {
     Row(
@@ -251,6 +266,32 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     ) { if (busy) Ring(22.dp) else Text(text, fontSize = 16.sp, color = p.ink) }
 }
 
+/** Compact button that sits next to other content. */
+@Composable
+fun SmallButton(onClick: () -> Unit, modifier: Modifier = Modifier, active: Boolean = false, height: Dp = 36.dp, content: @Composable RowScope.() -> Unit) {
+    val p = Mai.palette
+    val fill by animateColorAsState(if (active) p.ink else p.fill, tween(160), label = "smallButtonFill")
+    Row(
+        modifier
+            .height(height)
+            .widthIn(min = height)
+            .clip(RoundedCornerShape(8.dp))
+            .background(fill)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+/** Marks a line that opens another page. */
+@Composable
+fun Chevron(modifier: Modifier = Modifier) {
+    // The glyph has space around it; its tip, not its box, belongs on the margin.
+    Icon(MiuixIcons.ChevronForward, contentDescription = null, modifier = modifier.offset(x = 4.dp).size(16.dp), tint = Mai.palette.sub)
+}
+
 @Composable
 fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = Mai.palette.ink) {
     Box(modifier.heightIn(min = 44.dp).clickableNoRipple(onClick), contentAlignment = Alignment.Center) {
@@ -305,10 +346,9 @@ fun SplashScreen() {
 
 /** Thin bar filled to [fraction]. */
 @Composable
-fun Gauge(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 4.dp) {
+fun Gauge(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 4.dp, track: Color = Mai.palette.fill) {
     val filled = remember { Animatable(0f) }
     LaunchedEffect(fraction) { filled.animateTo(fraction.coerceIn(0f, 1f), tween(500, easing = FastOutSlowInEasing)) }
-    val track = Mai.palette.fill
     Canvas(modifier.fillMaxWidth().height(height)) {
         val corner = CornerRadius(size.height / 2)
         drawRoundRect(track, cornerRadius = corner)

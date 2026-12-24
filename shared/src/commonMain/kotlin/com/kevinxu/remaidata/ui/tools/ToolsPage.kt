@@ -1,13 +1,17 @@
 package com.kevinxu.remaidata.ui.tools
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -15,12 +19,16 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kevinxu.remaidata.LocalAppGraph
 import com.kevinxu.remaidata.data.model.Difficulty
+import com.kevinxu.remaidata.ui.components.Chevron
 import com.kevinxu.remaidata.ui.components.Gauge
 import com.kevinxu.remaidata.ui.components.Num
 import com.kevinxu.remaidata.ui.components.PageMargin
+import com.kevinxu.remaidata.ui.components.PageTitle
+import com.kevinxu.remaidata.ui.components.SongCover
 import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Route
-import com.kevinxu.remaidata.ui.scores.rememberBest50
+import com.kevinxu.remaidata.ui.scores.GOAL_SIZE
+import com.kevinxu.remaidata.ui.scores.rememberPlans
 import com.kevinxu.remaidata.ui.theme.Mai
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -33,7 +41,6 @@ fun ToolsPage(bottomInset: Dp) {
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
     val library by graph.songs.library.collectAsStateWithLifecycle()
     val player by graph.player.player.collectAsStateWithLifecycle()
-    val best = rememberBest50()
     val signedIn = settings.token != null
 
     val version = remember(settings.lastVersionQuery, library) { selectedVersion(settings, library) }
@@ -44,12 +51,11 @@ fun ToolsPage(bottomInset: Dp) {
 
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding().overScrollVertical(),
-        contentPadding = PaddingValues(top = 16.dp, bottom = bottomInset + 16.dp),
+        contentPadding = PaddingValues(bottom = bottomInset + 16.dp),
     ) {
+        item(key = "title") { PageTitle("工具") }
         item(key = "suggestions") {
-            Tool("推分建议", "按你的成绩挑谱面", { navigator.push(if (signedIn) Route.Suggestions else Route.Login) }) {
-                if (!signedIn) NeedsLogin()
-            }
+            Suggested(signedIn) { navigator.push(if (signedIn) Route.Suggestions else Route.Login) }
         }
         item(key = "version") {
             Progress("版本完成度", "${version.title} ${difficulty.label}", ofVersion, signedIn) {
@@ -62,14 +68,32 @@ fun ToolsPage(bottomInset: Dp) {
             }
         }
         item(key = "rating") {
-            Tool("Rating 计算", "单曲与目标", { navigator.push(Route.RatingCalculator) }) {
-                if (best != null) Num("${best.total}", 24.sp)
-            }
+            Tool("Rating 计算", "算单曲得分，或反推目标总分需要的达成率", { navigator.push(Route.RatingCalculator) })
         }
         item(key = "finale") {
             Tool("FiNALE 换算", "旧框成绩换算成 DX 达成率", { navigator.push(Route.FinaleConverter) })
         }
     }
+}
+
+/** Shows the first few charts right away; their jackets say more than a description would. */
+@Composable
+private fun Suggested(signedIn: Boolean, onClick: () -> Unit) {
+    val plan = if (signedIn) rememberPlans()?.played else null
+    val charts = plan?.charts?.take(GOAL_SIZE).orEmpty()
+    Tool(
+        title = "推分建议",
+        note = if (plan == null || charts.isEmpty()) "按你的成绩挑谱面" else "打成这 ${charts.size} 首，总分到 ${plan.totalAfter}",
+        onClick = onClick,
+        below = {
+            if (charts.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    charts.forEach { SongCover(it.song, Modifier.weight(1f).aspectRatio(1f)) }
+                    repeat(GOAL_SIZE - charts.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        },
+    ) { if (!signedIn) NeedsLogin() }
 }
 
 @Composable
@@ -82,13 +106,13 @@ private fun Progress(title: String, scope: String, entries: List<ProgressEntry>,
         onClick = onClick,
         below = {
             if (signedIn && entries.isNotEmpty()) {
-                Gauge(played / entries.size.toFloat(), p.ink, Modifier.padding(top = 14.dp))
+                Gauge(played / entries.size.toFloat(), p.ink, Modifier.padding(top = 14.dp), track = p.ink.copy(alpha = 0.1f))
             }
         },
     ) {
         if (signedIn) {
-            Num("$played", 24.sp)
-            Num(" / ${entries.size}", 15.sp, color = p.sub)
+            Num("$played", 20.sp)
+            Num(" / ${entries.size}", 14.sp, color = p.sub)
         } else {
             NeedsLogin()
         }
@@ -96,8 +120,9 @@ private fun Progress(title: String, scope: String, entries: List<ProgressEntry>,
 }
 
 @Composable
-private fun NeedsLogin() = Text("需要登录", fontSize = 14.sp, color = Mai.palette.sub)
+private fun NeedsLogin() = Text("需要登录", fontSize = 13.sp, color = Mai.palette.sub)
 
+/** One tool: a solid block that is a button as a whole. */
 @Composable
 private fun Tool(
     title: String,
@@ -106,13 +131,24 @@ private fun Tool(
     below: @Composable () -> Unit = {},
     value: @Composable RowScope.() -> Unit = {},
 ) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = PageMargin, vertical = 18.dp)) {
+    val p = Mai.palette
+    Column(
+        Modifier
+            .padding(horizontal = PageMargin, vertical = 5.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(p.fill)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(16.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Mai.palette.ink)
-                Text(note, fontSize = 14.sp, color = Mai.palette.sub, modifier = Modifier.padding(top = 3.dp))
+                Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = p.ink)
+                Text(note, fontSize = 13.sp, color = p.sub, modifier = Modifier.padding(top = 3.dp))
             }
+            Spacer(Modifier.width(12.dp))
             value()
+            Chevron(Modifier.padding(start = 6.dp))
         }
         below()
     }

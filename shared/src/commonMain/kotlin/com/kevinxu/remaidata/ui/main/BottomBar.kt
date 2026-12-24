@@ -1,0 +1,117 @@
+package com.kevinxu.remaidata.ui.main
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
+import com.kevinxu.remaidata.ui.theme.Mai
+import top.yukonga.miuix.kmp.basic.Text
+
+/** The main pages, in bar order. */
+internal enum class Tab(val title: String) { Songs("曲库"), Scores("成绩"), Tools("工具"), Settings("设置") }
+
+/**
+ * Bar with one equal cell per page. [nearness] tells how close the pager is to a page, 0 to 1, so icons fill
+ * and empty along with a swipe instead of switching at the end of it.
+ */
+@Composable
+internal fun BottomBar(selected: Tab, nearness: (Tab) -> Float, onSelect: (Tab) -> Unit) {
+    val p = Mai.palette
+    Column(Modifier.fillMaxWidth().background(p.page)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(p.fill))
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().height(56.dp).selectableGroup()) {
+            Tab.entries.forEach { tab ->
+                val near = nearness(tab)
+                val color = lerp(p.sub, p.ink, near)
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().selectable(
+                        selected = tab == selected,
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.Tab,
+                        onClick = { onSelect(tab) },
+                    ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    TabIcon(tab, near, color)
+                    Text(tab.title, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = color, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+    }
+}
+
+/** Icon that is an outline at [fill] 0 and solid at 1, on a 24-unit grid. */
+@Composable
+private fun TabIcon(tab: Tab, fill: Float, color: Color) {
+    Canvas(Modifier.size(24.dp)) {
+        scale(size.width / 24f, pivot = Offset.Zero) {
+            when (tab) {
+                Tab.Songs -> disc(fill, color)
+                Tab.Scores -> bars(fill, color)
+                Tab.Tools -> tiles(fill, color)
+                Tab.Settings -> sliders(fill, color)
+            }
+        }
+    }
+}
+
+private const val LINE = 1.8f
+
+/** A record: the outer ring thickens inward until only the hole is left. */
+private fun DrawScope.disc(fill: Float, color: Color) {
+    val center = Offset(12f, 12f)
+    val outer = 9.6f
+    val hole = 2.4f
+    val width = lerp(LINE, outer - hole, fill)
+    drawCircle(color, outer - width / 2, center, style = Stroke(width))
+    drawCircle(color, hole + LINE / 2, center, alpha = 1f - fill, style = Stroke(LINE))
+}
+
+/** Three rising bars that grow from lines to blocks. */
+private fun DrawScope.bars(fill: Float, color: Color) {
+    val width = lerp(LINE + 0.2f, 5f, fill)
+    listOf(5f to 8f, 12f to 13f, 19f to 18f).forEach { (x, height) ->
+        drawRoundRect(color, Offset(x - width / 2, 21f - height), Size(width, height), CornerRadius(lerp(1f, 1.4f, fill)))
+    }
+}
+
+private fun DrawScope.tiles(fill: Float, color: Color) {
+    for (x in listOf(3f, 13f)) for (y in listOf(3f, 13f)) {
+        val topLeft = Offset(x + LINE / 2, y + LINE / 2)
+        val box = Size(8f - LINE, 8f - LINE)
+        drawRoundRect(color, topLeft, box, CornerRadius(1.6f), style = Stroke(LINE))
+        drawRoundRect(color, topLeft, box, CornerRadius(1.6f), alpha = fill)
+    }
+}
+
+private fun DrawScope.sliders(fill: Float, color: Color) {
+    val knob = 3.4f
+    listOf(7f to 15.5f, 17f to 8.5f).forEach { (y, x) ->
+        drawLine(color, Offset(3f, y), Offset(x - knob, y), LINE, StrokeCap.Round)
+        drawLine(color, Offset(x + knob, y), Offset(21f, y), LINE, StrokeCap.Round)
+        drawCircle(color, knob - LINE / 2, Offset(x, y), style = Stroke(LINE))
+        drawCircle(color, knob - LINE / 2, Offset(x, y), alpha = fill)
+    }
+}
