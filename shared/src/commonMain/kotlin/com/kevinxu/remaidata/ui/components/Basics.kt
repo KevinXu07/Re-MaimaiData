@@ -126,6 +126,29 @@ fun TypeMark(type: ChartType, modifier: Modifier = Modifier) {
     }
 }
 
+/** Tab that carries the total of the list it shows. */
+@Composable
+fun RowScope.TotalTab(label: String, total: Int, selected: Boolean, onClick: () -> Unit) {
+    val p = Mai.palette
+    val color by animateColorAsState(if (selected) p.ink else p.sub, label = "tabText")
+    val edge by animateColorAsState(if (selected) p.ink else p.fill, label = "tabEdge")
+    Column(
+        Modifier.weight(1f).selectable(
+            selected = selected,
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            role = Role.Tab,
+            onClick = onClick,
+        ),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, fontSize = 15.sp, color = color, modifier = Modifier.weight(1f))
+            CountingNum(total, 22.sp, color = color)
+        }
+        Box(Modifier.fillMaxWidth().height(3.dp).background(edge))
+    }
+}
+
 /** Option in a set. Selected options are solid ink. */
 @Composable
 fun Choice(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {

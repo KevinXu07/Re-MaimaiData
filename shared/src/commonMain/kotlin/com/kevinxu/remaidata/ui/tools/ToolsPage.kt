@@ -46,6 +46,11 @@ fun ToolsPage(bottomInset: Dp) {
         Modifier.fillMaxSize().statusBarsPadding().overScrollVertical(),
         contentPadding = PaddingValues(top = 16.dp, bottom = bottomInset + 16.dp),
     ) {
+        item(key = "suggestions") {
+            Tool("推分建议", "按你的成绩挑谱面", { navigator.push(if (signedIn) Route.Suggestions else Route.Login) }) {
+                if (!signedIn) NeedsLogin()
+            }
+        }
         item(key = "version") {
             Progress("版本完成度", "${version.title} ${difficulty.label}", ofVersion, signedIn) {
                 navigator.push(if (signedIn) Route.VersionProgress else Route.Login)
@@ -85,10 +90,13 @@ private fun Progress(title: String, scope: String, entries: List<ProgressEntry>,
             Num("$played", 24.sp)
             Num(" / ${entries.size}", 15.sp, color = p.sub)
         } else {
-            Text("需要登录", fontSize = 14.sp, color = p.sub)
+            NeedsLogin()
         }
     }
 }
+
+@Composable
+private fun NeedsLogin() = Text("需要登录", fontSize = 14.sp, color = Mai.palette.sub)
 
 @Composable
 private fun Tool(

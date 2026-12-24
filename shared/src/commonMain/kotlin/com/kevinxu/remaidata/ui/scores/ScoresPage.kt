@@ -1,21 +1,17 @@
 package com.kevinxu.remaidata.ui.scores
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -98,12 +94,12 @@ private fun SignedIn(bottomInset: Dp) {
                     Modifier.fillMaxWidth().background(Mai.palette.page).padding(horizontal = PageMargin).padding(top = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    Half("旧版本", best.oldTotal, !showNew) { showNew = false }
-                    Half("新版本", best.newTotal, showNew) { showNew = true }
+                    TotalTab("旧版本", best.oldTotal, !showNew) { showNew = false }
+                    TotalTab("新版本", best.newTotal, showNew) { showNew = true }
                 }
             }
             val list = if (showNew) best.new else best.old
-            item(key = "floor") { Floor(list, Best50.size(showNew)) }
+            item(key = "floor") { Floor(list, Best50.size(showNew)) { navigator.push(Route.Suggestions) } }
             itemsIndexed(list, key = { _, r -> "${r.songId}-${r.levelIndex}" }, contentType = { _, _ -> "record" }) { index, record ->
                 RecordRow(index + 1, record, library?.byId?.get(record.songId), Modifier.animateItem()) {
                     navigator.push(Route.SongDetail(record.songId, record.levelIndex))
@@ -113,34 +109,17 @@ private fun SignedIn(bottomInset: Dp) {
     }
 }
 
-/** One of the two lists that make up the total; selecting it shows the list. */
+/** What a chart has to score to count towards this list, and the way to the charts that could. */
 @Composable
-private fun RowScope.Half(label: String, total: Int, selected: Boolean, onClick: () -> Unit) {
-    val p = Mai.palette
-    val color by animateColorAsState(if (selected) p.ink else p.sub, label = "halfText")
-    val edge by animateColorAsState(if (selected) p.ink else p.fill, label = "halfEdge")
-    Column(
-        Modifier.weight(1f).selectable(
-            selected = selected,
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-            role = Role.Tab,
-            onClick = onClick,
-        ),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, fontSize = 15.sp, color = color, modifier = Modifier.weight(1f))
-            CountingNum(total, 22.sp, color = color)
-        }
-        Box(Modifier.fillMaxWidth().height(3.dp).background(edge))
-    }
-}
-
-/** What a chart has to score to count towards this list. */
-@Composable
-private fun Floor(list: List<Record>, size: Int) {
+private fun Floor(list: List<Record>, size: Int, onSuggest: () -> Unit) {
     val text = if (list.size < size) "还差 ${size - list.size} 首满 $size 首" else "单曲超过 ${list.last().rating} 可以涨分"
-    Text(text, fontSize = 13.sp, color = Mai.palette.sub, modifier = Modifier.padding(horizontal = PageMargin).padding(top = 14.dp, bottom = 6.dp))
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = PageMargin).padding(top = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, fontSize = 13.sp, color = Mai.palette.sub, modifier = Modifier.weight(1f))
+        TextAction("推分建议", onSuggest)
+    }
 }
 
 @Composable
