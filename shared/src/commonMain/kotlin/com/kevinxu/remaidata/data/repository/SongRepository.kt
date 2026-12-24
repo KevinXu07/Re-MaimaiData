@@ -49,6 +49,10 @@ class SongRepository(
         val library = cached?.let { raw -> runCatching { parse(raw, version.ifBlank { BUNDLED_VERSION }) }.getOrNull() }
             ?: parse(Res.readBytes("files/music_data.json").decodeToString(), BUNDLED_VERSION)
         _library.value = library
+    }
+
+    /** Apart from [load] because it is the largest file and only details and suggestions need it. */
+    suspend fun loadChartStats() {
         files.read(FileStore.CHART_STATS)?.let { raw ->
             runCatching { parseStats(raw) }.onSuccess { _chartStats.value = it }
         }

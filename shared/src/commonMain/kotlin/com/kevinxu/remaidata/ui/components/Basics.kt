@@ -387,11 +387,6 @@ fun RowScope.FlexText(text: String, size: TextUnit, color: Color, weight: FontWe
     Text(text, fontSize = size, color = color, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
 }
 
-@Composable
-fun SplashScreen() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Ring(56.dp) }
-}
-
 /** Thin bar filled to [fraction]. */
 @Composable
 fun Gauge(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 4.dp, track: Color = Mai.palette.fill) {

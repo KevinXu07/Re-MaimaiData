@@ -1,9 +1,5 @@
 package com.kevinxu.remaidata.ui
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,7 +29,6 @@ import com.kevinxu.remaidata.ui.scores.LoginScreen
 import com.kevinxu.remaidata.ui.scores.SuggestionsScreen
 import com.kevinxu.remaidata.ui.settings.AboutScreen
 import com.kevinxu.remaidata.ui.components.LocalToaster
-import com.kevinxu.remaidata.ui.components.SplashScreen
 import com.kevinxu.remaidata.ui.components.ToastHost
 import com.kevinxu.remaidata.ui.components.Toaster
 import com.kevinxu.remaidata.ui.theme.AppTheme
@@ -74,13 +69,7 @@ fun App(appVersion: String) {
     ) {
         AppTheme(themeMode = settings.themeMode) {
             Box(Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface)) {
-                AnimatedContent(
-                    targetState = ready,
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
-                    label = "splash",
-                ) { isReady ->
-                    if (isReady) AppNavHost() else SplashScreen()
-                }
+                Opening(ready, onOpened = { graph.opened.complete(Unit) }) { AppNavHost() }
                 ToastHost(toaster)
             }
         }

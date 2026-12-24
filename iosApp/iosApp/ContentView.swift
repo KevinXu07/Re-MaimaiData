@@ -12,8 +12,13 @@ struct ComposeView: UIViewControllerRepresentable {
 
 struct ContentView: View {
     var body: some View {
-        ComposeView()
-            .ignoresSafeArea(.keyboard) // Compose handles the keyboard itself
-            .ignoresSafeArea(.all)      // edge to edge
+        ZStack {
+            // Same as the launch screen, for the moment before Compose draws its first frame.
+            Color("LaunchBackground")
+            Image("SplashIcon")
+            ComposeView()
+        }
+        .ignoresSafeArea(.keyboard) // Compose handles the keyboard itself
+        .ignoresSafeArea(.all)      // edge to edge
     }
 }
