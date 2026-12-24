@@ -56,6 +56,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -158,9 +160,6 @@ fun SongDetailScreen(songId: Int) {
             contentPadding = PaddingValues(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
         ) {
             item(key = "hero") { Hero(song, scrollOffset = { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset else 10_000 }) }
-            if (song.aliases.isNotEmpty()) {
-                item(key = "aliases") { AliasCard(song.aliases) }
-            }
             if (song.isUtage && (song.utageComment != null || song.utageKanji != null)) {
                 item(key = "utage") { UtageCard(song) }
             }
@@ -190,6 +189,10 @@ fun SongDetailScreen(songId: Int) {
                         maxNotes = library?.maxNotes ?: c.notes.total,
                     )
                 }
+            }
+            // Last, because popular songs have dozens of aliases that would push the chart info off screen.
+            if (song.aliases.isNotEmpty()) {
+                item(key = "aliases") { AliasCard(song.aliases) }
             }
         }
     }
@@ -387,7 +390,11 @@ private fun DifficultySelector(charts: List<Chart>, selected: Int, onSelect: (In
                     label = "segText",
                 )
                 Column(
-                    modifier = Modifier.weight(1f).height(52.dp).clickableNoRipple { onSelect(index) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp)
+                        .clickableNoRipple { onSelect(index) }
+                        .semantics { this.selected = active },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
@@ -406,7 +413,7 @@ private fun ChartContent(chart: Chart, stat: ChartStat?, record: Record?, logged
         if (loggedIn) RecordCard(chart, record)
         NotesCard(chart, maxNotes)
         if (stat?.cnt != null) StatsCard(stat)
-        RatingTableCard(chart)
+        if (!chart.isUtage) RatingTableCard(chart)
     }
 }
 
@@ -470,7 +477,7 @@ private fun RecordCard(chart: Chart, record: Record?) {
                 Text("我的成绩", fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 Text(formatAchievement(record.achievements), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.onSurface)
                 Text(
-                    "DX 分数 ${record.dxScore} · 单曲 Rating ${Rating.single(chart.ds, record.achievements)}",
+                    if (record.isUtage) "DX 分数 ${record.dxScore}" else "DX 分数 ${record.dxScore} · 单曲 Rating ${record.rating}",
                     fontSize = 13.sp,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
@@ -544,7 +551,7 @@ private fun StatsCard(stat: ChartStat) {
             Row(Modifier.fillMaxWidth()) {
                 StatCell("游玩人数", stat.cnt?.toInt()?.toString() ?: "-", Modifier.weight(1f))
                 StatCell("平均达成", stat.avg?.let { formatDecimal(it, 2) + "%" } ?: "-", Modifier.weight(1f))
-                StatCell("平均 DX 分", stat.avgDx?.let { formatDecimal(it, 0) } ?: "-", Modifier.weight(1f))
+                StatCell("全连率", stat.fullComboRate?.let { formatDecimal(it * 100, 1) + "%" } ?: "-", Modifier.weight(1f))
             }
             val dist = stat.dist
             if (dist != null && dist.size >= 14) {

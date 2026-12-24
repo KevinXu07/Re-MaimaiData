@@ -48,7 +48,11 @@ fun VersionProgressScreen() {
     val library by graph.songs.library.collectAsStateWithLifecycle()
     val player by graph.player.player.collectAsStateWithLifecycle()
 
-    val version = GameVersion.of(settings.lastVersionQuery) ?: GameVersion.DX2026
+    val newestVersion = remember(library) {
+        val present = library?.songs.orEmpty().mapTo(mutableSetOf()) { it.version }
+        GameVersion.entries.lastOrNull { it.title in present } ?: GameVersion.entries.last()
+    }
+    val version = GameVersion.of(settings.lastVersionQuery) ?: newestVersion
     val difficulty = Difficulty.fromLevelIndex(settings.lastVersionDifficulty)
 
     val entries = remember(library, player, version, difficulty) {
@@ -62,7 +66,9 @@ fun VersionProgressScreen() {
 
     ListPage(title = "版本完成度", subtitle = version.title, showBack = true) {
         item(key = "versions") {
-            val listState = rememberLazyListState(initialFirstVisibleItemIndex = (version.ordinal - 1).coerceAtLeast(0))
+            // The row is newest-first, i.e. in reverse ordinal order.
+            val selectedIndex = GameVersion.entries.lastIndex - version.ordinal
+            val listState = rememberLazyListState(initialFirstVisibleItemIndex = (selectedIndex - 1).coerceAtLeast(0))
             LazyRow(
                 state = listState,
                 contentPadding = PaddingValues(horizontal = 12.dp),

@@ -41,7 +41,8 @@ data class AppSettings(
     val token: String? = null,
     val accounts: List<SavedAccount> = emptyList(),
     val lastLevelQuery: String = "13+",
-    val lastVersionQuery: String = "舞萌DX 2026",
+    /** Title of the version last viewed in the progress screen; blank = the newest one. */
+    val lastVersionQuery: String = "",
     val lastVersionDifficulty: Int = 3,
 )
 

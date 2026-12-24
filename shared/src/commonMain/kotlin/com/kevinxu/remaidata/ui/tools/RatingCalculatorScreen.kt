@@ -55,6 +55,10 @@ fun RatingCalculatorScreen() {
         player?.data?.records?.let { records -> Best50.from(records) { library?.byId?.get(it)?.isNew }.total }
     }
 
+    val currentVersions = remember(library) {
+        library?.songs.orEmpty().filter { it.isNew && !it.isUtage }.map { it.version }.distinct().sorted().joinToString("、")
+    }
+
     var ds by rememberSaveable { mutableStateOf("") }
     var achievement by rememberSaveable { mutableStateOf("") }
     var target by rememberSaveable { mutableStateOf("") }
@@ -134,8 +138,8 @@ fun RatingCalculatorScreen() {
         item(key = "target-header") {
             AnimatedVisibility(targets.isNotEmpty(), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 6.dp)) {
-                    HeaderCell("定数", Modifier.weight(1f))
-                    HeaderCell("达成率", Modifier.weight(1.6f))
+                    HeaderCell("定数", Modifier.weight(0.8f))
+                    HeaderCell("达成率", Modifier.weight(2f))
                     HeaderCell("单曲", Modifier.weight(1f))
                     HeaderCell("× 50", Modifier.weight(1f))
                 }
@@ -150,8 +154,8 @@ fun RatingCalculatorScreen() {
                     .animateItem(),
             ) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(formatDs(t.ds), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), color = MiuixTheme.colorScheme.onSurface)
-                    Row(Modifier.weight(1.6f), verticalAlignment = Alignment.CenterVertically) {
+                    Text(formatDs(t.ds), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(0.8f), color = MiuixTheme.colorScheme.onSurface)
+                    Row(Modifier.weight(2f), verticalAlignment = Alignment.CenterVertically) {
                         RankIcon(Rank.of(t.achievement), height = 16.dp)
                         Spacer(Modifier.width(6.dp))
                         Text(formatAchievement(t.achievement), fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurfaceSecondary)
@@ -166,8 +170,8 @@ fun RatingCalculatorScreen() {
         item(key = "help") {
             Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("单曲 Rating = 定数 × 系数 × 达成率（向下取整）", fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface)
-                    Text("总 Rating = 旧版本最佳 35 首 + 当前版本（舞萌DX 2026）最佳 15 首", fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface)
+                    Text("单曲 Rating = 定数 × 系数 × 达成率（向下取整），AP / AP+ 额外 +1", fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface)
+                    Text("总 Rating = 旧版本最佳 35 首 + 当前版本（$currentVersions）最佳 15 首", fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface)
                 }
             }
         }

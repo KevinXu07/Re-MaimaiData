@@ -48,6 +48,9 @@ class SongBrowserState {
 
 data class SearchOptions(val aliases: Boolean, val charter: Boolean)
 
+/** Ignores case and whitespace; pinyin keyboards insert spaces while composing ("pan do ra"). */
+private fun String.searchKey(): String = filterNot(Char::isWhitespace).lowercase()
+
 fun filterSongs(
     songs: List<Song>,
     query: String,
@@ -55,7 +58,7 @@ fun filterSongs(
     favorites: Set<Int>,
     options: SearchOptions,
 ): List<Song> {
-    val q = query.trim().lowercase()
+    val q = query.searchKey()
     val numericId = q.toIntOrNull()
     val result = songs.filter { song ->
         if (filter.favoritesOnly && song.id !in favorites) return@filter false
@@ -68,11 +71,11 @@ fun filterSongs(
         }
         if (q.isEmpty()) return@filter true
         if (numericId != null && song.id == numericId) return@filter true
-        song.title.lowercase().contains(q) ||
-            song.titleKana.lowercase().contains(q) ||
-            song.artist.lowercase().contains(q) ||
-            (options.aliases && song.aliases.any { it.lowercase().contains(q) }) ||
-            (options.charter && song.charts.any { it.charter.lowercase().contains(q) })
+        song.title.searchKey().contains(q) ||
+            song.titleKana.searchKey().contains(q) ||
+            song.artist.searchKey().contains(q) ||
+            (options.aliases && song.aliases.any { it.searchKey().contains(q) }) ||
+            (options.charter && song.charts.any { it.charter.searchKey().contains(q) })
     }
     val dsKey: (Song) -> Double = { s -> filter.difficulty?.let { s.chart(it)?.ds } ?: s.maxDs }
     return when (filter.sort) {

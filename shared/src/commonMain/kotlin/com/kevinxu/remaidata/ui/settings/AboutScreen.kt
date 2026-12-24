@@ -1,30 +1,28 @@
 package com.kevinxu.remaidata.ui.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kevinxu.remaidata.data.remote.MaimaiApi
 import com.kevinxu.remaidata.platform.platformName
+import com.kevinxu.remaidata.resources.Res
+import com.kevinxu.remaidata.resources.app_icon
 import com.kevinxu.remaidata.ui.LocalAppVersion
 import com.kevinxu.remaidata.ui.components.ListPage
 import com.kevinxu.remaidata.ui.components.enterAnimation
 import com.kevinxu.remaidata.ui.components.section
-import com.kevinxu.remaidata.ui.theme.MaiColors
+import org.jetbrains.compose.resources.painterResource
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -48,11 +46,10 @@ fun AboutScreen() {
                 Modifier.fillMaxWidth().padding(vertical = 28.dp).enterAnimation(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(
-                    Modifier
-                        .size(84.dp)
-                        .clip(CircleShape)
-                        .background(Brush.sweepGradient(listOf(MiuixTheme.colorScheme.primary, MaiColors.DxGold, MiuixTheme.colorScheme.primary))),
+                Image(
+                    painter = painterResource(Res.drawable.app_icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(96.dp),
                 )
                 Spacer(Modifier.height(16.dp))
                 Text("MaimaiData", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.onSurface)

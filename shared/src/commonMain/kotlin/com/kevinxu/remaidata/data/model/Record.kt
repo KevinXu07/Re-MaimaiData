@@ -24,10 +24,18 @@ data class Record(
 ) {
     val difficulty: Difficulty get() = Difficulty.fromLevelIndex(levelIndex)
 
-    /** Rating recomputed with the current formula (the server value can lag behind). */
-    val rating: Int get() = Rating.single(ds, achievements)
+    val isUtage: Boolean get() = songId >= UTAGE_ID_START
+
+    val isAllPerfect: Boolean get() = fc == "ap" || fc == "app"
+
+    /** Rating recomputed with the current formula (the server value can lag behind); utage charts give none. */
+    val rating: Int get() = if (isUtage) 0 else Rating.single(ds, achievements, isAllPerfect)
 
     val rank: Rank get() = Rank.of(achievements)
+
+    private companion object {
+        const val UTAGE_ID_START = 100_000
+    }
 }
 
 @Serializable

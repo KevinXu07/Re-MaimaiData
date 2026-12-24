@@ -105,8 +105,8 @@ data class DataUpdateInfo(
     @SerialName("apk_version") val appVersion: String? = null,
     @SerialName("apk_url") val appUrl: String? = null,
     @SerialName("apk_info") val appInfo: String? = null,
-    @SerialName("data_version_4") val dataVersion: String? = null,
-    @SerialName("data_url_4") val dataUrl: String? = null,
+    @SerialName("data_version_5") val dataVersion: String? = null,
+    @SerialName("data_url_5") val dataUrl: String? = null,
 )
 
 @Serializable

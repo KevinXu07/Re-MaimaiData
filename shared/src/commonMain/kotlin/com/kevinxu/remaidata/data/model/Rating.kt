@@ -39,20 +39,23 @@ object Rating {
         return (achiX10000.coerceAtMost(1005000) * levelX10 * multiplier / 10000000).toInt()
     }
 
-    fun single(ds: Double, achievement: Double): Int =
-        single((ds * 10).roundToInt(), (achievement * 10000).roundToInt())
+    /** [allPerfect] adds the +1 bonus that AP / AP+ charts have received since CiRCLE. */
+    fun single(ds: Double, achievement: Double, allPerfect: Boolean = false): Int {
+        val base = single((ds * 10).roundToInt(), (achievement * 10000).roundToInt())
+        return if (allPerfect && base > 0) base + 1 else base
+    }
 
     /** One row of the target-rating table: the lowest achievement at a constant that yields [rating]. */
     data class Target(val ds: Double, val achievement: Double, val rating: Int, val totalIfAll: Int)
 
     /**
      * For a target total rating, lists (constant, minimum achievement) pairs whose single rating
-     * reaches `target / 50`, keeping the highest constant for each achievement threshold.
+     * reaches `target / 50` (rounded up, so 50 such charts do reach the target), keeping the highest constant for each achievement threshold.
      */
     fun targets(targetTotal: Int): List<Target> {
         if (targetTotal <= 0) return emptyList()
-        val perChart = targetTotal / 50
-        val minLevel = (10..150).firstOrNull { perChart < single(it, 1005000) } ?: return emptyList()
+        val perChart = (targetTotal + 49) / 50
+        val minLevel = (10..150).firstOrNull { single(it, 1005000) >= perChart } ?: return emptyList()
         val byAchievement = linkedMapOf<Int, Int>()
         for (level in 150 downTo minLevel) {
             val achi = reachableAchievement(level, perChart)
@@ -80,7 +83,12 @@ object Rating {
     }
 }
 
-/** Best 50 split: 35 older-version charts + 15 current-version charts. */
+/**
+ * Best 50 split: 35 older-version charts + 15 current-version charts.
+ *
+ * Utage charts never count. Records of songs missing from the local library count as current-version:
+ * the library is only ever behind, so an unknown song is one that was just added.
+ */
 data class Best50(
     val old: List<Record>,
     val new: List<Record>,
@@ -91,10 +99,10 @@ data class Best50(
 
     companion object {
         fun from(records: List<Record>, isNewSong: (Int) -> Boolean?): Best50 {
-            val sorted = records.sortedByDescending { it.rating }
+            val sorted = records.filterNot { it.isUtage }.sortedByDescending { it.rating }
             return Best50(
                 old = sorted.filter { isNewSong(it.songId) == false }.take(35),
-                new = sorted.filter { isNewSong(it.songId) == true }.take(15),
+                new = sorted.filter { isNewSong(it.songId) != false }.take(15),
             )
         }
     }

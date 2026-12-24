@@ -27,6 +27,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -186,6 +189,7 @@ fun SettingsPage(bottomInset: Dp) {
 
 @Composable
 private fun AccentSwatch(palette: AccentPalette, selected: Boolean, onClick: () -> Unit) {
+    val isSelected = selected
     val ring by animateColorAsState(if (selected) MiuixTheme.colorScheme.onSurface else Color.Transparent, label = "swatchRing")
     val inner by animateDpAsState(
         if (selected) 30.dp else 36.dp,
@@ -202,7 +206,11 @@ private fun AccentSwatch(palette: AccentPalette, selected: Boolean, onClick: () 
             .size(44.dp)
             .clip(CircleShape)
             .border(2.dp, ring, CircleShape)
-            .clickableNoRipple(onClick),
+            .clickableNoRipple(onClick)
+            .semantics {
+                contentDescription = palette.label
+                this.selected = isSelected
+            },
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(inner).clip(CircleShape).background(brush))

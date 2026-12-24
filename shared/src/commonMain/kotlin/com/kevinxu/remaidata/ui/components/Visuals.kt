@@ -92,6 +92,7 @@ import com.kevinxu.remaidata.resources.ver_maimaidx_2023
 import com.kevinxu.remaidata.resources.ver_maimaidx_2024
 import com.kevinxu.remaidata.resources.ver_maimaidx_2025
 import com.kevinxu.remaidata.resources.ver_maimaidx_2026
+import com.kevinxu.remaidata.resources.ver_maimaidx_2027
 import com.kevinxu.remaidata.resources.ver_maimaidx_cn
 import com.kevinxu.remaidata.ui.theme.MaiColors
 import org.jetbrains.compose.resources.DrawableResource
@@ -241,6 +242,7 @@ fun versionDrawable(version: GameVersion): DrawableResource = when (version) {
     GameVersion.DX2024 -> Res.drawable.ver_maimaidx_2024
     GameVersion.DX2025 -> Res.drawable.ver_maimaidx_2025
     GameVersion.DX2026 -> Res.drawable.ver_maimaidx_2026
+    GameVersion.DX2027 -> Res.drawable.ver_maimaidx_2027
 }
 
 /** Integer that counts up/down to its target with an ease-out when it changes. */

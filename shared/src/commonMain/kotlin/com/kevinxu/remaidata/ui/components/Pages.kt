@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -63,6 +64,7 @@ fun ListPage(
     onRefresh: () -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
+    val focusManager = LocalFocusManager.current
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -82,6 +84,7 @@ fun ListPage(
                 state = listState,
                 modifier = Modifier
                     .fillMaxHeight()
+                    .imePadding() // keeps the focused field above the keyboard
                     .scrollEndHaptic()
                     .overScrollVertical()
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -89,9 +92,8 @@ fun ListPage(
                 content = content,
             )
         }
-        val focusManager = LocalFocusManager.current
         // Tapping empty space dismisses the keyboard (the iOS number pad has no Done key).
-        Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { focusManager.clearFocus() }) }) {
+        Box(Modifier.fillMaxSize().pointerInput(focusManager) { detectTapGestures(onTap = { focusManager.clearFocus() }) }) {
             if (isRefreshing != null) {
                 PullToRefresh(
                     isRefreshing = isRefreshing,

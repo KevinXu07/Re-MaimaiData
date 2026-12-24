@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,6 +79,15 @@ fun SongsPage(bottomInset: Dp, state: SongBrowserState) {
         filterSongs(songs, state.query, state.filter, settings.favorites, options)
     }
     val listState = rememberLazyListState()
+    // A keyed list follows its first visible item when reordered; a new query or filter should start at the top.
+    val criteria = state.query to state.filter
+    val shownCriteria = remember { mutableListOf(criteria) }
+    SideEffect {
+        if (shownCriteria[0] != criteria) {
+            shownCriteria[0] = criteria
+            listState.requestScrollToItem(0)
+        }
+    }
 
     fun openSong(song: Song) {
         if (state.query.isNotBlank()) graph.settings.pushSearchHistory(state.query)
@@ -147,7 +157,7 @@ fun SongsPage(bottomInset: Dp, state: SongBrowserState) {
             FilterSheet(
                 show = state.showFilter,
                 filter = state.filter,
-                onChange = { state.filter = it },
+                onChange = { transform -> state.filter = transform(state.filter) },
                 onDismiss = { state.showFilter = false },
             )
         },

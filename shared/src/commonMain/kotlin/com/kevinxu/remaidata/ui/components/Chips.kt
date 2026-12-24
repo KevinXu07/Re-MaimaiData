@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,6 +47,7 @@ fun FilterChip(
     accent: Color = MiuixTheme.colorScheme.primary,
     dotColor: Color? = null,
 ) {
+    val isSelected = selected
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -68,6 +71,7 @@ fun FilterChip(
             .clip(RoundedCornerShape(50))
             .background(container)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .semantics { this.selected = isSelected }
             .padding(horizontal = 14.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),

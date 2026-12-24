@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -172,7 +173,7 @@ fun ScoresPage(bottomInset: Dp) {
 
 /** Rating tier → plate gradient, following the in-game rating colors. */
 private fun ratingGradient(rating: Int): List<Color> = when {
-    rating >= 15000 -> listOf(Color(0xFFFF6FA8), Color(0xFFFFC93C), Color(0xFF5BE3B4), Color(0xFF6C8CFF))
+    rating >= 15000 -> listOf(Color(0xFFE0457B), Color(0xFFE0741A), Color(0xFF1D9E82), Color(0xFF4565E0))
     rating >= 14500 -> listOf(Color(0xFFB6E6F2), Color(0xFFE9F3FA), Color(0xFF9FD3E6))
     rating >= 14000 -> listOf(Color(0xFFFFD86B), Color(0xFFF4A825))
     rating >= 13000 -> listOf(Color(0xFFD9DEE6), Color(0xFF9BA6B5))
@@ -188,6 +189,8 @@ private fun ratingGradient(rating: Int): List<Color> = when {
 @Composable
 private fun ProfileCard(name: String, plate: String, best: Best50, recordCount: Int) {
     val gradient = ratingGradient(best.total)
+    // Dark text on the light tiers (platinum, gold, silver, …), white on the saturated ones.
+    val content = if (gradient.map { it.luminance() }.average() > 0.42) Color(0xFF1B1F2A) else Color.White
     Box(
         Modifier
             .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -197,28 +200,28 @@ private fun ProfileCard(name: String, plate: String, best: Best50, recordCount: 
             .padding(20.dp),
     ) {
         Column {
-            Text(name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (plate.isNotBlank()) {
-                Text(plate, fontSize = 13.sp, color = Color.White.copy(alpha = 0.85f), maxLines = 1)
+                Text(plate, fontSize = 13.sp, color = content.copy(alpha = 0.85f), maxLines = 1)
             }
             Spacer(Modifier.height(18.dp))
-            Text("DX Rating", fontSize = 13.sp, color = Color.White.copy(alpha = 0.85f))
-            AnimatedNumber(best.total, fontSize = 44.sp, color = Color.White, durationMillis = 1200)
+            Text("DX Rating", fontSize = 13.sp, color = content.copy(alpha = 0.85f))
+            AnimatedNumber(best.total, fontSize = 44.sp, color = content, durationMillis = 1200)
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                ProfileStat("B35", best.oldTotal)
-                ProfileStat("B15", best.newTotal)
-                ProfileStat("已游玩谱面", recordCount)
+                ProfileStat("B35", best.oldTotal, content)
+                ProfileStat("B15", best.newTotal, content)
+                ProfileStat("已游玩谱面", recordCount, content)
             }
         }
     }
 }
 
 @Composable
-private fun ProfileStat(label: String, value: Int) {
+private fun ProfileStat(label: String, value: Int, color: Color) {
     Column {
-        AnimatedNumber(value, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-        Text(label, fontSize = 12.sp, color = Color.White.copy(alpha = 0.8f))
+        AnimatedNumber(value, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = color)
+        Text(label, fontSize = 12.sp, color = color.copy(alpha = 0.85f))
     }
 }
 

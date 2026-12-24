@@ -18,9 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -48,7 +49,9 @@ private val JudgeCols = listOf("Perfect", "Great", "Good", "Miss")
 @Composable
 fun FinaleConverterScreen() {
     // 4 note types × 4 judgements, row-major.
-    val cells = remember { mutableStateListOf(*Array(16) { "" }) }
+    val cells = rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { it.toMutableStateList() })) {
+        mutableStateListOf(*Array(16) { "" })
+    }
     var breakScore by rememberSaveable { mutableStateOf("") }
 
     fun judge(row: Int) = FinaleConverter.Judge(

@@ -51,7 +51,9 @@ data class Chart(
     val level: String,
     val charter: String,
     val notes: Notes,
-)
+) {
+    val isUtage: Boolean get() = difficulty == Difficulty.UTAGE || difficulty == Difficulty.UTAGE_2P
+}
 
 @Immutable
 data class Song(
@@ -120,6 +122,7 @@ enum class GameVersion(val title: String, val shortTitle: String) {
     DX2024("舞萌DX 2024", "2024"),
     DX2025("舞萌DX 2025", "2025"),
     DX2026("舞萌DX 2026", "2026"),
+    DX2027("舞萌DX 2027", "2027"),
     ;
 
     companion object {

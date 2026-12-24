@@ -20,6 +20,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -35,6 +36,7 @@ import com.kevinxu.remaidata.ui.tools.ToolsPage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -72,9 +74,13 @@ fun MainScreen() {
     val graph = LocalAppGraph.current
     val pendingUpdate by graph.pendingDataUpdate.collectAsStateWithLifecycle()
 
+    // Shadows don't show on dark backgrounds, so the bar needs a lighter fill to stand out from the cards.
+    val colors = MiuixTheme.colorScheme
+    val barColor = if (colors.surface.luminance() < 0.5f) colors.surfaceContainerHighest else colors.surfaceContainer
+
     Scaffold(
         bottomBar = {
-            FloatingNavigationBar {
+            FloatingNavigationBar(color = barColor) {
                 Tabs.forEachIndexed { index, tab ->
                     FloatingNavigationBarItem(
                         selected = tabs.selected == index,

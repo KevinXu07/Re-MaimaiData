@@ -35,11 +35,12 @@ import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
+/** [onChange] takes a transform of the latest filter, so quick successive edits never overwrite each other. */
 @Composable
 fun FilterSheet(
     show: Boolean,
     filter: SongFilter,
-    onChange: (SongFilter) -> Unit,
+    onChange: ((SongFilter) -> SongFilter) -> Unit,
     onDismiss: () -> Unit,
 ) {
     OverlayBottomSheet(
@@ -58,7 +59,7 @@ fun FilterSheet(
             TabRowWithContour(
                 tabs = SortMode.entries.map { it.label },
                 selectedTabIndex = filter.sort.ordinal,
-                onTabSelected = { onChange(filter.copy(sort = SortMode.entries[it])) },
+                onTabSelected = { index -> onChange { it.copy(sort = SortMode.entries[index]) } },
             )
 
             Row(
@@ -66,7 +67,7 @@ fun FilterSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("只看收藏", fontSize = 16.sp, color = MiuixTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-                Switch(checked = filter.favoritesOnly, onCheckedChange = { onChange(filter.copy(favoritesOnly = it)) })
+                Switch(checked = filter.favoritesOnly, onCheckedChange = { checked -> onChange { it.copy(favoritesOnly = checked) } })
             }
 
             SheetLabel("谱面类型")
@@ -75,7 +76,7 @@ fun FilterSheet(
                     FilterChip(
                         label = type.label,
                         selected = type in filter.types,
-                        onClick = { onChange(filter.copy(types = filter.types.toggle(type))) },
+                        onClick = { onChange { it.copy(types = it.types.toggle(type)) } },
                     )
                 }
             }
@@ -89,7 +90,7 @@ fun FilterSheet(
                         selected = genre in filter.genres,
                         accent = color,
                         dotColor = color,
-                        onClick = { onChange(filter.copy(genres = filter.genres.toggle(genre))) },
+                        onClick = { onChange { it.copy(genres = it.genres.toggle(genre)) } },
                     )
                 }
             }
@@ -100,7 +101,7 @@ fun FilterSheet(
                     FilterChip(
                         label = version.shortTitle,
                         selected = version in filter.versions,
-                        onClick = { onChange(filter.copy(versions = filter.versions.toggle(version))) },
+                        onClick = { onChange { it.copy(versions = it.versions.toggle(version)) } },
                     )
                 }
             }
@@ -110,14 +111,14 @@ fun FilterSheet(
                 FilterChip(
                     label = "任意难度",
                     selected = filter.difficulty == null,
-                    onClick = { onChange(filter.copy(difficulty = null)) },
+                    onClick = { onChange { it.copy(difficulty = null) } },
                 )
                 Difficulty.standard.forEach { d ->
                     FilterChip(
                         label = d.short,
                         selected = filter.difficulty == d,
                         accent = MaiColors.difficulty(d),
-                        onClick = { onChange(filter.copy(difficulty = if (filter.difficulty == d) null else d)) },
+                        onClick = { onChange { it.copy(difficulty = if (it.difficulty == d) null else d) } },
                     )
                 }
             }
@@ -125,7 +126,7 @@ fun FilterSheet(
             RangeSlider(
                 value = filter.dsMin..filter.dsMax,
                 onValueChange = { range ->
-                    onChange(filter.copy(dsMin = range.start.snapToTenth(), dsMax = range.endInclusive.snapToTenth()))
+                    onChange { it.copy(dsMin = range.start.snapToTenth(), dsMax = range.endInclusive.snapToTenth()) }
                 },
                 valueRange = SongFilter.DS_MIN..SongFilter.DS_MAX,
                 showKeyPoints = true,
@@ -138,7 +139,7 @@ fun FilterSheet(
             ) {
                 TextButton(
                     text = "重置",
-                    onClick = { onChange(SongFilter()) },
+                    onClick = { onChange { SongFilter() } },
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(

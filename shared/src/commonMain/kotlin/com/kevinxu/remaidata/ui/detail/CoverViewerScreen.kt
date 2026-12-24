@@ -16,16 +16,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,11 +52,21 @@ fun CoverViewerScreen(songId: Int) {
     val scope = rememberCoroutineScope()
     val scale = remember { Animatable(1f) }
     val offset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    var viewport by remember { mutableStateOf(IntSize.Zero) }
+
+    /** Keeps the (square, full-width) jacket covering the viewport, or centered on an axis where it fits. */
+    fun clampPan(pan: Offset, zoom: Float): Offset {
+        val side = viewport.width * zoom
+        val maxX = ((side - viewport.width) / 2).coerceAtLeast(0f)
+        val maxY = ((side - viewport.height) / 2).coerceAtLeast(0f)
+        return Offset(pan.x.coerceIn(-maxX, maxX), pan.y.coerceIn(-maxY, maxY))
+    }
 
     Box(
         Modifier
             .fillMaxSize()
             .background(Color.Black)
+            .onSizeChanged { viewport = it }
             .pointerInput(Unit) {
                 detectTapGestures(
                     onDoubleTap = {
@@ -69,7 +83,7 @@ fun CoverViewerScreen(songId: Int) {
                     scope.launch {
                         val newScale = (scale.value * zoom).coerceIn(1f, 5f)
                         scale.snapTo(newScale)
-                        offset.snapTo(if (newScale <= 1f) Offset.Zero else offset.value + pan)
+                        offset.snapTo(clampPan(offset.value + pan, newScale))
                     }
                 }
             },
@@ -101,7 +115,9 @@ fun CoverViewerScreen(songId: Int) {
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(horizontal = 32.dp, vertical = 28.dp),
+                    .padding(horizontal = 32.dp, vertical = 28.dp)
+                    // Fades out while zooming in, when the jacket slides underneath.
+                    .graphicsLayer { alpha = (1f - (scale.value - 1f) * 4f).coerceIn(0f, 1f) },
             )
         }
         IconButton(
