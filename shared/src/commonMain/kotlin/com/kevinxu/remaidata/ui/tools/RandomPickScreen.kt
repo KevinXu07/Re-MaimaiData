@@ -1,7 +1,13 @@
 package com.kevinxu.remaidata.ui.tools
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,7 +32,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.LocalPlatformContext
 import com.kevinxu.remaidata.LocalAppGraph
-import com.kevinxu.remaidata.data.model.Difficulty
 import com.kevinxu.remaidata.data.model.Genre
 import com.kevinxu.remaidata.data.model.LevelLabels
 import com.kevinxu.remaidata.data.model.PickRules
@@ -70,6 +75,9 @@ private const val PATIENCE = 3.5f
 /** Jackets it still passes while it slows down, and how much more gently it does so towards the end. */
 private const val COAST = 8f
 private const val EASE = 3
+
+/** Milliseconds for the block below the jackets to open up. */
+private const val UNFOLD = 460
 
 private val JacketRadius = 10.dp
 
@@ -149,11 +157,16 @@ fun RandomPickScreen() {
     }
     val result = @Composable { modifier: Modifier ->
         val hint = when {
-            !waiting || shown != null || reel.rolling -> null
+            !waiting || shown != null -> null
             pool.isEmpty() -> "没有符合条件的谱面"
             else -> "可以抽了"
         }
-        Result(shown, shown?.let { player?.record(it.song.id, it.chart.index) }, reel.rolling, hint, modifier, open)
+        // Before the first draw is done there is nothing to tell, so it only opens up then. From there on it stays.
+        AnimatedVisibility(
+            visible = shown != null || (waiting && !reel.rolling),
+            enter = expandVertically(tween(UNFOLD, easing = FastOutSlowInEasing), Alignment.Top) + fadeIn(tween(UNFOLD - 160, delayMillis = 160)),
+            exit = shrinkVertically(tween(UNFOLD / 2), Alignment.Top) + fadeOut(tween(UNFOLD / 3)),
+        ) { Result(shown, shown?.let { player?.record(it.song.id, it.chart.index) }, reel.rolling, hint, modifier, open) }
     }
     val ruleSheet = @Composable { modifier: Modifier ->
         Rules(rules, modifier) { change ->
