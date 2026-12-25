@@ -14,17 +14,21 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kevinxu.remaidata.LocalAppGraph
+import com.kevinxu.remaidata.ui.home.Glow
 import com.kevinxu.remaidata.ui.home.HomePage
+import com.kevinxu.remaidata.ui.home.boardLight
 import com.kevinxu.remaidata.ui.settings.DataUpdateDialog
 import com.kevinxu.remaidata.ui.settings.SettingsPage
 import com.kevinxu.remaidata.ui.songs.FilterSheet
 import com.kevinxu.remaidata.ui.songs.SongBrowserState
 import com.kevinxu.remaidata.ui.songs.SongsPage
 import com.kevinxu.remaidata.ui.theme.Mai
+import com.kevinxu.remaidata.ui.theme.OnGlow
 import com.kevinxu.remaidata.ui.tools.ToolsPage
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -53,6 +57,17 @@ fun MainScreen() {
         onBackCompleted = { tabs.select(Tab.Home) },
     )
 
+    // All pages are kept once they have been put together: doing that on the way to one of them takes a long frame.
+    // Only the next one is there from the start, and the others follow one by one when the app is open.
+    var kept by remember { mutableIntStateOf(if (graph.opened.isCompleted) Tab.entries.size - 1 else 1) }
+    LaunchedEffect(Unit) {
+        graph.opened.await()
+        while (kept < Tab.entries.size - 1) {
+            delay(400)
+            kept++
+        }
+    }
+
     val backdrop = if (hasSystemBottomBar) null else rememberPageBackdrop()
     if (hasSystemBottomBar) LinkSystemBar(tabs)
 
@@ -65,21 +80,25 @@ fun MainScreen() {
             }
         },
     ) { inner ->
-        Box(Modifier.fillMaxSize().then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier).imePadding()) {
+        val light = boardLight()
+        Box(Modifier.fillMaxSize().then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)) {
+            Glow(light, Modifier.fillMaxSize())
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().imePadding(),
                 flingBehavior = PagerDefaults.flingBehavior(state = pagerState, snapAnimationSpec = PagerNavigationSpringSpec),
                 pageNestedScrollConnection = PagerDefaults.pageNestedScrollConnection(pagerState, Orientation.Horizontal),
-                beyondViewportPageCount = 1,
+                beyondViewportPageCount = kept,
                 verticalAlignment = Alignment.Top,
             ) { page ->
                 val bottom = inner.calculateBottomPadding()
-                when (Tab.entries[page]) {
-                    Tab.Home -> HomePage(bottom)
-                    Tab.Songs -> SongsPage(bottom, browser)
-                    Tab.Tools -> ToolsPage(bottom)
-                    Tab.Settings -> SettingsPage(bottom)
+                OnGlow {
+                    when (Tab.entries[page]) {
+                        Tab.Home -> HomePage(light.color, bottom)
+                        Tab.Songs -> SongsPage(bottom, browser)
+                        Tab.Tools -> ToolsPage(light.color, bottom)
+                        Tab.Settings -> SettingsPage(bottom)
+                    }
                 }
             }
         }

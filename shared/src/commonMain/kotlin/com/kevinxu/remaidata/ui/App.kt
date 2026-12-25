@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,6 +18,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
+import coil3.compose.LocalPlatformContext
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.crossfade
@@ -33,6 +35,7 @@ import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Navigator
 import com.kevinxu.remaidata.ui.navigation.Route
 import com.kevinxu.remaidata.ui.home.LooksScreen
+import com.kevinxu.remaidata.ui.home.warmUpHome
 import com.kevinxu.remaidata.ui.scores.Best50PictureScreen
 import com.kevinxu.remaidata.ui.scores.LoginScreen
 import com.kevinxu.remaidata.ui.scores.PatternScreen
@@ -64,7 +67,15 @@ val LocalAppVersion = staticCompositionLocalOf { "" }
 fun App(appVersion: String) {
     val graph = remember { AppGraph.instance }
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
-    val ready by graph.ready.collectAsStateWithLifecycle()
+    val loaded by graph.ready.collectAsStateWithLifecycle()
+    val context = LocalPlatformContext.current
+    // Not again when the system recreates the activity.
+    var ready by remember { mutableStateOf(graph.opened.isCompleted) }
+    LaunchedEffect(loaded) {
+        if (!loaded || ready) return@LaunchedEffect
+        warmUpHome(graph, context)
+        ready = true
+    }
 
     setSingletonImageLoaderFactory { context ->
         ImageLoader.Builder(context)

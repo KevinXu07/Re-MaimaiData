@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.ClipEntry
+import coil3.request.ImageRequest
 import com.kevinxu.remaidata.data.local.ThemeMode
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
@@ -41,6 +42,8 @@ actual fun appDataDirectory(): Path {
 actual fun createHttpClient(config: HttpClientConfig<*>.() -> Unit): HttpClient = HttpClient(Darwin) {
     config()
 }
+
+actual fun ImageRequest.Builder.readable(): ImageRequest.Builder = this
 
 @OptIn(ExperimentalComposeUiApi::class)
 actual fun plainTextClipEntry(text: String): ClipEntry = ClipEntry.withPlainText(text)

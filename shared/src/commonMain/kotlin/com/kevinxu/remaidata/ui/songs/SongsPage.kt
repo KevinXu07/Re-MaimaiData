@@ -128,7 +128,7 @@ fun SongsPage(bottomInset: Dp, state: SongBrowserState) {
             }
         } else {
             search(Modifier.padding(pagePadding()).padding(horizontal = PageMargin))
-            lenses(Modifier.padding(pagePadding(bottom = 8.dp)))
+            lenses(Modifier.padding(pagePadding()))
         }
         if (searching && state.query.isEmpty() && settings.searchHistory.isNotEmpty()) {
             SearchHistory(settings.searchHistory, onPick = { state.query = it }, onClear = { graph.settings.clearSearchHistory() })
@@ -137,8 +137,9 @@ fun SongsPage(bottomInset: Dp, state: SongBrowserState) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(rowColumns()),
             state = listState,
-            modifier = Modifier.fillMaxWidth().weight(1f).overScrollVertical(),
-            contentPadding = pagePadding(bottom = bottomInset + 8.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f).fadingTop().overScrollVertical(),
+            // At rest the first row is clear of where the list fades.
+            contentPadding = pagePadding(top = 10.dp, bottom = bottomInset + 8.dp),
         ) {
             if (hits.isEmpty()) {
                 item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {

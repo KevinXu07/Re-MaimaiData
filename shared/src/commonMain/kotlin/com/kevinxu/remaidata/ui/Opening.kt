@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.kevinxu.remaidata.resources.Res
 import com.kevinxu.remaidata.resources.app_icon
+import com.kevinxu.remaidata.ui.components.Curtain
+import com.kevinxu.remaidata.ui.components.LocalCurtain
 import com.kevinxu.remaidata.ui.theme.Mai
 import kotlin.math.pow
 import kotlinx.coroutines.delay
@@ -71,13 +74,16 @@ fun Opening(ready: Boolean, onOpened: () -> Unit, content: @Composable () -> Uni
     val time = remember { Animatable(if (ready && opened) END else 0f) }
     val breath = remember { Animatable(0f) }
     var done by remember { mutableStateOf(time.value == END) }
+    val curtain = remember { Curtain(isDown = !done) }
 
     LaunchedEffect(ready) {
         if (done) {
             onOpened()
         } else if (ready) {
-            breath.animateTo(0f, tween(140))
+            // Takes its time even without a way to go, and after a quick start there is none.
+            if (breath.value != 0f) breath.animateTo(0f, tween(140))
             awaitSmoothFrames()
+            curtain.isDown = false
             time.animateTo(END, tween(END.toInt(), easing = LinearEasing))
             opened = true
             done = true
@@ -104,7 +110,7 @@ fun Opening(ready: Boolean, onOpened: () -> Unit, content: @Composable () -> Uni
                     scaleX = scale
                     scaleY = scale
                 },
-            ) { content() }
+            ) { CompositionLocalProvider(LocalCurtain provides curtain, content) }
         }
         if (ready && !done) {
             // A cover with a hole rather than a clip on the content: everything is drawn once before the hole

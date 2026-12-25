@@ -43,13 +43,14 @@ fun rowColumns(): Int = (pageWidth() / 350.dp).toInt().coerceAtLeast(1)
  * take it as content padding, so that they still scroll from anywhere on the screen.
  */
 @Composable
-fun pagePadding(maxWidth: Dp = Dp.Infinity, bottom: Dp = 0.dp): PaddingValues {
+fun pagePadding(maxWidth: Dp = Dp.Infinity, bottom: Dp = 0.dp, top: Dp = 0.dp): PaddingValues {
     val direction = LocalLayoutDirection.current
     val safe = WindowInsets.safeDrawing.asPaddingValues()
     val spare = ((pageWidth() - maxWidth) / 2).coerceAtLeast(0.dp)
     return PaddingValues(
         start = safe.calculateStartPadding(direction) + spare,
         end = safe.calculateEndPadding(direction) + spare,
+        top = top,
         bottom = bottom,
     )
 }

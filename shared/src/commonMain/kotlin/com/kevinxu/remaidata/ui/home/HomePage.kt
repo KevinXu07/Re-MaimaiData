@@ -1,9 +1,8 @@
 package com.kevinxu.remaidata.ui.home
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -15,14 +14,18 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,7 +34,11 @@ import com.kevinxu.remaidata.LocalAppGraph
 import com.kevinxu.remaidata.data.model.Analysis
 import com.kevinxu.remaidata.data.model.Best50
 import com.kevinxu.remaidata.data.model.Difficulty
+import com.kevinxu.remaidata.data.model.GOAL_SIZE
+import com.kevinxu.remaidata.data.model.PatternForm
+import com.kevinxu.remaidata.data.model.Plan
 import com.kevinxu.remaidata.data.model.Song
+import com.kevinxu.remaidata.data.model.Suggestion
 import com.kevinxu.remaidata.ui.components.*
 import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Route
@@ -39,7 +46,6 @@ import com.kevinxu.remaidata.ui.scores.PullToSync
 import com.kevinxu.remaidata.ui.scores.rememberBest50
 import com.kevinxu.remaidata.ui.scores.rememberSyncAction
 import com.kevinxu.remaidata.ui.settings.formatTime
-import com.kevinxu.remaidata.ui.scores.verdict
 import com.kevinxu.remaidata.ui.theme.Mai
 import com.kevinxu.remaidata.ui.tools.ProgressEntry
 import com.kevinxu.remaidata.ui.tools.levelEntries
@@ -51,39 +57,53 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Refresh
 import top.yukonga.miuix.kmp.utils.overScrollVertical
-import kotlin.math.roundToInt
+import kotlin.math.abs
 
 /** How many songs a strip shows; whoever wants more of them has the library for that. */
 private const val STRIP_SIZE = 12
 
-/** How many jackets stand for the best 50. */
-private const val TOP_SIZE = 5
+/** How many patterns stand for what the player is good at, and for what they are not. */
+private const val STRONGEST = 4
+private const val WEAKEST = 3
 
-/** Where the app opens: the player, their scores and what these say, how far they have come, and a few songs. */
+/** Side of the jackets of what to play next. */
+private val JacketSize = 148.dp
+
+/**
+ * Where the app opens: the player, their scores and what these say, how far they have come, and a few songs. [color]
+ * is taken from the upper screen; it marks the player and what is within their reach.
+ */
 @Composable
-fun HomePage(bottomInset: Dp) {
-    val graph = LocalAppGraph.current
-    val settings by graph.settings.settings.collectAsStateWithLifecycle()
+fun HomePage(color: Color, bottomInset: Dp) {
+    val settings by LocalAppGraph.current.settings.settings.collectAsStateWithLifecycle()
     if (settings.token != null) {
-        PullToSync(Modifier.fillMaxSize().statusBarsPadding()) { HomeList(true, bottomInset, Modifier.fillMaxSize()) }
+        PullToSync(Modifier.fillMaxSize().statusBarsPadding()) { HomeList(true, color, bottomInset, Modifier.fillMaxSize()) }
     } else {
-        HomeList(false, bottomInset, Modifier.fillMaxSize().statusBarsPadding())
+        HomeList(false, color, bottomInset, Modifier.fillMaxSize().statusBarsPadding())
     }
 }
 
 @Composable
-private fun HomeList(signedIn: Boolean, bottomInset: Dp, modifier: Modifier) {
+private fun HomeList(signedIn: Boolean, color: Color, bottomInset: Dp, modifier: Modifier) {
     val graph = LocalAppGraph.current
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
     val library by graph.songs.library.collectAsStateWithLifecycle()
+    val plans by graph.plans.collectAsStateWithLifecycle()
     val favorites = remember(library, settings.favorites) {
         settings.favorites.reversed().mapNotNull { library?.byId?.get(it) }.take(STRIP_SIZE)
     }
     val latest = remember(library) { library?.songs.orEmpty().filter { it.isNew && !it.isUtage }.take(STRIP_SIZE) }
+    val best = rememberBest50()
+    val plan = plans?.played
+    // Its place is kept while the charts are worked out.
+    val hasNext = signedIn && best != null && plan?.charts?.isEmpty() != true
 
     // Not for the list as a whole: strips run from one edge of the screen to the other.
     val sides = pagePadding(BoardWidth)
-    LazyColumn(modifier.overScrollVertical(), contentPadding = PaddingValues(bottom = bottomInset + 20.dp)) {
+    val next = @Composable { Next(plan?.charts?.take(GOAL_SIZE), color, sides) }
+    val inner = Modifier.padding(sides).padding(horizontal = PageMargin).fillMaxWidth()
+    val wide = isWide()
+    LazyColumn(modifier.fadingTop().overScrollVertical(), contentPadding = PaddingValues(bottom = bottomInset + 20.dp)) {
         item(key = "title") {
             Row(Modifier.padding(sides).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { PageTitle("主页") }
@@ -91,10 +111,58 @@ private fun HomeList(signedIn: Boolean, bottomInset: Dp, modifier: Modifier) {
                 if (signedIn) SyncNote(Modifier.padding(end = PageMargin - 8.dp, top = 4.dp))
             }
         }
-        item(key = "board") { Board(signedIn, Modifier.padding(sides).padding(horizontal = PageMargin)) }
+        if (wide) {
+            item(key = "board") {
+                Row(inner.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(PaneGap)) {
+                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(PaneGap)) {
+                        Screen(signedIn, color, Modifier.fillMaxWidth())
+                        if (signedIn) Total(best, plan, color, Modifier.fillMaxWidth().weight(1f))
+                    }
+                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(PaneGap)) {
+                        if (signedIn) {
+                            Standing(color, Modifier.fillMaxWidth().weight(1f))
+                            Progresses(color, Modifier.fillMaxWidth())
+                        } else {
+                            SignIn(Modifier.fillMaxWidth().weight(1f))
+                        }
+                    }
+                }
+            }
+            if (hasNext) item(key = "next") { next() }
+        } else {
+            item(key = "screen") { Screen(signedIn, color, inner) }
+            if (signedIn) {
+                item(key = "total") { Total(best, plan, color, inner.padding(top = PaneGap)) }
+                if (hasNext) item(key = "next") { next() }
+                item(key = "standing") { Standing(color, inner.padding(top = if (hasNext) 26.dp else PaneGap)) }
+                item(key = "progress") { Progresses(color, inner.padding(top = PaneGap)) }
+            } else {
+                item(key = "sign in") { SignIn(inner.padding(top = PaneGap)) }
+            }
+        }
         if (latest.isNotEmpty()) item(key = "latest") { Strip("新曲", latest, sides) }
         if (favorites.isNotEmpty()) item(key = "favorites") { Strip("收藏", favorites, sides) }
     }
+}
+
+/** The upper screen, in its own light. */
+@Composable
+private fun Screen(signedIn: Boolean, color: Color, modifier: Modifier) {
+    val navigator = LocalNavigator.current
+    PlayerHeader(
+        modifier
+            .shadow(22.dp, PaneShape, ambientColor = color, spotColor = color)
+            .clip(PaneShape)
+            .clickable(onClickLabel = if (signedIn) "设置上屏" else "登录", role = Role.Button) {
+                navigator.push(if (signedIn) Route.Looks else Route.Login)
+            },
+    )
+}
+
+@Composable
+private fun SignIn(modifier: Modifier) {
+    val navigator = LocalNavigator.current
+    Pane({ navigator.push(Route.Login) }, modifier) { PaneHeading("登录查分器", "同步水鱼或落雪的成绩，查看 B50、弱点分析和完成度") }
 }
 
 /** When the scores were last pulled. Tapping it does so again. */
@@ -127,134 +195,193 @@ private fun SyncNote(modifier: Modifier) {
     }
 }
 
-/** Everything about the player, in one column or two. */
+/** The total on its scale, with what the next few charts would add. Zero while there are no scores. */
 @Composable
-private fun Board(signedIn: Boolean, modifier: Modifier) {
+private fun Total(best: Best50?, plan: Plan?, color: Color, modifier: Modifier) {
+    val p = Mai.palette
     val navigator = LocalNavigator.current
-    val header = @Composable { size: Modifier ->
-        PlayerHeader(
-            size.clip(TileShape).clickable(onClickLabel = if (signedIn) "设置上屏" else "登录", role = Role.Button) {
-                navigator.push(if (signedIn) Route.Looks else Route.Login)
-            },
+    val total = best?.total ?: 0
+    val after = maxOf(total, plan?.totalAfter ?: 0)
+    // The hundreds around both.
+    val from = total / 100 * 100
+    val to = (maxOf(after, total + 1) + 99) / 100 * 100
+    fun part(rating: Int) = (rating - from) / (to - from).toFloat()
+    Pane({ navigator.push(Route.Scores) }, modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("B50", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = p.sub, modifier = Modifier.weight(1f))
+            Part("旧版本", best?.oldTotal ?: 0)
+            Part("新版本", best?.newTotal ?: 0, Modifier.padding(start = 14.dp))
+        }
+        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
+            CountingNum(total, 46.sp, Modifier.weight(1f).opticalStart(46.sp))
+            if (after > total) Num("+${after - total}", 22.sp, Modifier.padding(bottom = 7.dp), color = color)
+        }
+        Column(Modifier.padding(top = 10.dp)) {
+            Ruler(part(total), color, reach = part(after))
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Num("$from", 11.sp, color = p.sub)
+                Num("$to", 11.sp, color = p.sub)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Part(label: String, total: Int, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(label, fontSize = 12.sp, color = Mai.palette.sub)
+        Num("$total", 13.sp, Modifier.padding(start = 4.dp))
+    }
+}
+
+/** The charts that add the most, large enough to want to play them. Null [charts] are still being worked out. */
+@Composable
+private fun Next(charts: List<Suggestion>?, color: Color, sides: PaddingValues) {
+    val navigator = LocalNavigator.current
+    val direction = LocalLayoutDirection.current
+    Column(Modifier.padding(top = 26.dp)) {
+        Row(
+            Modifier.padding(sides).clickableNoRipple { navigator.push(Route.Suggestions) }.padding(horizontal = PageMargin).fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("接下来打", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Mai.palette.ink, modifier = Modifier.weight(1f))
+            Chevron()
+        }
+        LazyRow(
+            contentPadding = PaddingValues(
+                start = sides.calculateStartPadding(direction) + PageMargin,
+                end = sides.calculateEndPadding(direction) + PageMargin,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.padding(top = 12.dp),
+        ) {
+            if (charts == null) {
+                items(GOAL_SIZE) { Jacket(null, color) }
+            } else {
+                items(charts, key = { "${it.song.id}-${it.chart.index}" }) { Jacket(it, color) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Jacket(item: Suggestion?, color: Color) {
+    val p = Mai.palette
+    val navigator = LocalNavigator.current
+    val open = if (item == null) Modifier else Modifier.clickableNoRipple { navigator.push(Route.SongDetail(item.song.id, item.chart.index)) }
+    Column(Modifier.width(JacketSize).then(open)) {
+        Box(Modifier.size(JacketSize).clip(RoundedCornerShape(14.dp)).background(p.ink.copy(alpha = 0.06f))) {
+            if (item != null) {
+                SongCover(item.song, Modifier.fillMaxSize(), radius = 14.dp)
+                DifficultyTag(formatDs(item.chart.ds), item.chart.difficulty, Modifier.align(Alignment.BottomStart).padding(8.dp))
+            }
+        }
+        Row(Modifier.padding(top = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                item?.song?.title.orEmpty(),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = p.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Num(item?.run { "+$gain" }.orEmpty(), 17.sp, Modifier.padding(start = 8.dp), color = color)
+        }
+        Text(
+            item?.run { "差 ${formatDecimal(target.minAchievement - (record?.achievements ?: 0.0), 4)}% 到 ${target.label}" }.orEmpty(),
+            fontSize = 12.sp,
+            color = p.sub,
+            maxLines = 1,
+            modifier = Modifier.padding(top = 3.dp),
         )
     }
-    val summary = @Composable { size: Modifier ->
-        if (signedIn) {
-            Summary(size)
-        } else {
-            Tile({ navigator.push(Route.Login) }, size) { TileHeading("登录查分器", "同步水鱼或落雪的成绩，查看 B50、弱点分析和完成度") }
-        }
-    }
-    if (isWide()) {
-        Row(modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(BoardGap)) {
-            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(BoardGap)) {
-                header(Modifier.fillMaxWidth())
-                if (signedIn) Progresses(Modifier)
-            }
-            summary(Modifier.weight(1f).fillMaxHeight())
-        }
-    } else {
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(BoardGap)) {
-            header(Modifier.fillMaxWidth())
-            summary(Modifier.fillMaxWidth())
-            if (signedIn) Progresses(Modifier)
-        }
-    }
 }
 
-/** The best 50 in short, and below it how that compares to everybody else. */
+/** How the player compares to everybody else, as a whole and by pattern. */
 @Composable
-private fun Summary(modifier: Modifier) {
+private fun Standing(color: Color, modifier: Modifier) {
     val p = Mai.palette
-    val graph = LocalAppGraph.current
     val navigator = LocalNavigator.current
-    val library by graph.songs.library.collectAsStateWithLifecycle()
-    val analysis by graph.analysis.collectAsStateWithLifecycle()
-    val best = rememberBest50()
-    val top = remember(best, library) {
-        best?.run { (old + new).sortedByDescending { it.rating }.mapNotNull { library?.byId?.get(it.songId) }.distinct().take(TOP_SIZE) }
-    }
-    Column(modifier.clip(TileShape).background(p.fill)) {
-        Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { navigator.push(Route.Scores) }.padding(16.dp)) {
-            TileHeading("成绩（B50）", total = best?.total?.toString())
-            JacketRow(top, TOP_SIZE, Modifier.padding(top = 12.dp))
-            if (best != null) Halves(best, Modifier.padding(top = 12.dp))
+    val analysis by LocalAppGraph.current.analysis.collectAsStateWithLifecycle()
+    val strengths = (analysis as? Analysis.Done)?.strengths
+    Pane({ navigator.push(Route.Strengths) }, modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("弱点分析", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = p.sub, modifier = Modifier.weight(1f))
+            Chevron()
         }
-        Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(p.ink.copy(alpha = 0.08f)))
-        Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { navigator.push(Route.Strengths) }.padding(16.dp)) {
-            val strengths = (analysis as? Analysis.Done)?.strengths
-            // Takes a moment after the start. Its place is kept until then, so that nothing below it moves.
-            val shown by animateFloatAsState(if (analysis == null) 0f else 1f, tween(220), label = "strengths")
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    if (strengths != null) "你超过 ${formatDecimal(strengths.usual * 100, 0)}% 的水鱼玩家" else "和其他玩家比一比",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = p.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).graphicsLayer { alpha = shown },
-                )
-                Text("弱点分析", fontSize = 13.sp, color = p.sub, modifier = Modifier.padding(start = 8.dp, end = 2.dp))
-                Chevron()
-            }
+        if (analysis != null && strengths == null) {
             Text(
-                when {
-                    strengths != null -> verdict(strengths) + if (strengths.short.isEmpty()) "" else "有 ${strengths.short.size} 张谱面没打出平时的水平。"
-                    analysis == Analysis.TooFew -> "成绩还不够多，多打一些再来看。"
+                when (analysis) {
+                    Analysis.NoScores -> "还没有成绩，同步之后就能和其他玩家比一比。"
+                    Analysis.TooFew -> "成绩还不够多，多打一些再来看。"
                     else -> "看看哪些配置和谱面还能打得更好。"
                 },
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
-                color = p.sub,
-                minLines = 2,
-                modifier = Modifier.padding(top = 4.dp).graphicsLayer { alpha = shown },
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                color = p.ink,
+                modifier = Modifier.padding(top = 8.dp),
             )
+            return@Pane
+        }
+        // Takes a moment after the start. Its place is kept until then, so that nothing below it moves.
+        val shown by animateFloatAsState(if (strengths == null) 0f else 1f, tween(260), label = "strengths")
+        val fading = Modifier.graphicsLayer { alpha = shown }
+        Column {
+            Row(Modifier.padding(top = 2.dp).then(fading), verticalAlignment = Alignment.Bottom) {
+                Text("超过 ", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = p.ink, modifier = Modifier.padding(bottom = 4.dp))
+                Num(formatDecimal((strengths?.usual ?: 0.0) * 100, 0), 34.sp)
+                Text("% 的水鱼玩家", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = p.ink, modifier = Modifier.padding(start = 2.dp, bottom = 4.dp))
+            }
+            Ruler(strengths?.usual?.toFloat() ?: 0f, color, Modifier.padding(top = 8.dp))
+        }
+        val extremes = remember(strengths) { strengths?.patterns?.sortedByDescending { it.share }?.takeIf { it.size >= STRONGEST + WEAKEST } }
+        if (strengths == null || extremes != null) {
+            Shape(extremes?.run { take(STRONGEST) + takeLast(WEAKEST) }, strengths?.usual ?: 0.0, color, Modifier.padding(top = 20.dp))
+        }
+        if (strengths == null || strengths.short.isNotEmpty()) {
+            Text("有 ${strengths?.short?.size} 张谱面没打出平时的水平", fontSize = 13.sp, color = p.sub, modifier = Modifier.padding(top = 14.dp).then(fading))
         }
     }
 }
 
-/** The two halves of the best 50, each as wide as its share of the total unless its text needs more. */
+/** Patterns the player does better at rise above the line, the others hang below it. Only the line without [forms]. */
 @Composable
-private fun Halves(best: Best50, modifier: Modifier) {
+private fun Shape(forms: List<PatternForm>?, usual: Double, color: Color, modifier: Modifier) {
     val p = Mai.palette
-    val share = best.oldTotal / best.total.coerceAtLeast(1).toFloat()
-    val split = remember { Animatable(0.5f) }
-    LaunchedEffect(share) { split.animateTo(share, tween(700, easing = FastOutSlowInEasing)) }
-    Layout(
-        content = {
-            Half("旧版本", best.oldTotal, p.ink, p.page)
-            Half("新版本", best.newTotal, p.ink.copy(alpha = 0.1f), p.ink)
-        },
-        modifier = modifier.fillMaxWidth(),
-    ) { (old, new), constraints ->
-        val gap = 4.dp.roundToPx()
-        val room = constraints.maxWidth - gap
-        val least = old.maxIntrinsicWidth(Constraints.Infinity)
-        val left = (room * split.value).roundToInt().coerceIn(least, (room - new.maxIntrinsicWidth(Constraints.Infinity)).coerceAtLeast(least))
-        val first = old.measure(Constraints.fixedWidth(left))
-        val second = new.measure(Constraints.fixedWidth((room - left).coerceAtLeast(0)))
-        layout(constraints.maxWidth, maxOf(first.height, second.height)) {
-            first.placeRelative(0, 0)
-            second.placeRelative(left + gap, 0)
+    val most = forms.orEmpty().maxOfOrNull { abs(it.share - usual) }?.coerceAtLeast(0.02) ?: 1.0
+    val grown by grownTo(if (forms == null) 0f else 1f)
+    Row(modifier.fillMaxWidth()) {
+        repeat(forms?.size ?: (STRONGEST + WEAKEST)) { index ->
+            val form = forms?.get(index)
+            val part = form?.let { ((it.share - usual) / most).toFloat() } ?: 0f
+            Column(
+                Modifier.weight(1f).semantics(mergeDescendants = true) { if (form != null) stateDescription = if (part > 0) "比平时强" else "比平时弱" },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Canvas(Modifier.fillMaxWidth().height(64.dp)) {
+                    val middle = size.height * 0.58f
+                    drawRect(p.ink.copy(alpha = 0.14f), topLeft = Offset(0f, middle), size = Size(size.width, 1.dp.toPx()))
+                    if (form == null) return@Canvas
+                    val room = if (part > 0) middle else size.height - middle
+                    val length = (abs(part) * room * grown).coerceAtLeast(3.dp.toPx())
+                    val width = 5.dp.toPx()
+                    drawRoundRect(
+                        // Pale where it may just as well be chance.
+                        (if (part > 0) color else p.ink).copy(alpha = if (form.isClear) 1f else 0.32f),
+                        topLeft = Offset((size.width - width) / 2, if (part > 0) middle - length else middle),
+                        size = Size(width, length),
+                        cornerRadius = CornerRadius(width / 2),
+                    )
+                }
+                Text(form?.pattern?.name.orEmpty(), fontSize = 11.sp, color = p.sub, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+            }
         }
     }
 }
 
 @Composable
-private fun Half(label: String, total: Int, fill: Color, text: Color) {
-    Row(
-        Modifier.clip(RoundedCornerShape(50)).background(fill).heightIn(min = 28.dp).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-    ) {
-        Text(label, fontSize = 12.sp, color = text.copy(alpha = 0.76f), maxLines = 1)
-        Num("$total", 14.sp, color = text)
-    }
-}
-
-@Composable
-private fun Progresses(modifier: Modifier) {
+private fun Progresses(color: Color, modifier: Modifier) {
     val graph = LocalAppGraph.current
     val navigator = LocalNavigator.current
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
@@ -266,27 +393,24 @@ private fun Progresses(modifier: Modifier) {
     val level = selectedLevel(settings)
     val ofVersion = remember(library, player, version, difficulty) { versionEntries(library, player, version, difficulty) }
     val ofLevel = remember(library, player, level) { levelEntries(library, player, level) }
-    SideBySide(
-        modifier,
-        { Progress("版本完成度", "${version.shortTitle} ${difficulty.label}", ofVersion, it) { navigator.push(Route.VersionProgress) } },
-        { Progress("等级完成度", "等级 $level", ofLevel, it) { navigator.push(Route.LevelProgress) } },
-    )
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(PaneGap)) {
+        Progress("${version.shortTitle} ${difficulty.label}", ofVersion, color, Modifier.weight(1f)) { navigator.push(Route.VersionProgress) }
+        Progress("等级 $level", ofLevel, color, Modifier.weight(1f)) { navigator.push(Route.LevelProgress) }
+    }
 }
 
 /** How many of [entries] have been played. */
 @Composable
-private fun Progress(title: String, note: String, entries: List<ProgressEntry>, modifier: Modifier, onClick: () -> Unit) {
+private fun Progress(title: String, entries: List<ProgressEntry>, color: Color, modifier: Modifier, onClick: () -> Unit) {
     val p = Mai.palette
-    Tile(onClick, modifier) {
-        TileHeading(title, note)
-        val played = entries.count { it.record != null }
-        Column(Modifier.padding(top = 14.dp)) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Num("$played", 22.sp)
-                Num(" / ${entries.size}", 14.sp, Modifier.padding(bottom = 2.dp), color = p.sub)
-            }
-            Gauge(played / entries.size.coerceAtLeast(1).toFloat(), p.ink, Modifier.padding(top = 8.dp), track = p.ink.copy(alpha = 0.1f))
+    val played = entries.count { it.record != null }
+    Pane(onClick, modifier) {
+        Text(title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = p.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
+            Num("$played", 28.sp)
+            Num(" / ${entries.size}", 14.sp, Modifier.padding(bottom = 4.dp), color = p.sub)
         }
+        Ruler(played / entries.size.coerceAtLeast(1).toFloat(), color, Modifier.padding(top = 6.dp), marks = 22)
     }
 }
 

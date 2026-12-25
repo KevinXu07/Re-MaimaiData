@@ -24,6 +24,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -94,12 +95,29 @@ fun Figure(label: String, value: String) {
     }
 }
 
+/** What hides the first page while the app starts. Whatever would move into place behind it is to be there already. */
+class Curtain(var isDown: Boolean)
+
+val LocalCurtain = staticCompositionLocalOf { Curtain(isDown = false) }
+
+/** Runs up to [target], from nothing the first time. Whoever scrolls away and back, or returns to the page, finds it there. */
+@Composable
+fun grownTo(target: Float, millis: Int = 700): State<Float> {
+    val curtain = LocalCurtain.current
+    var reached by rememberSaveable { mutableFloatStateOf(if (curtain.isDown) target else 0f) }
+    val value = remember { Animatable(reached) }
+    LaunchedEffect(target) {
+        reached = target
+        if (curtain.isDown) value.snapTo(target) else value.animateTo(target, tween(millis, easing = FastOutSlowInEasing))
+    }
+    return value.asState()
+}
+
 /** Integer that counts to its target. */
 @Composable
 fun CountingNum(value: Int, size: TextUnit, modifier: Modifier = Modifier, color: Color = Mai.palette.ink) {
-    val anim = remember { Animatable(0f) }
-    LaunchedEffect(value) { anim.animateTo(value.toFloat(), tween(700, easing = FastOutSlowInEasing)) }
-    Num(anim.value.roundToInt().toString(), size, modifier, color)
+    val shown by grownTo(value.toFloat())
+    Num(shown.roundToInt().toString(), size, modifier, color)
 }
 
 /** Pulls a large left-aligned number onto the page margin; fixed-width digits carry space on their left. */
@@ -217,9 +235,10 @@ private val LocalLineMargin = compositionLocalOf { PageMargin }
 /** Solid block that holds lines belonging together. */
 @Composable
 fun Block(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    CompositionLocalProvider(LocalLineMargin provides 16.dp) {
+    CompositionLocalProvider(LocalLineMargin provides if (Mai.palette.lit) 18.dp else 16.dp) {
         Column(
-            modifier.padding(horizontal = PageMargin).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Mai.palette.fill),
+            modifier.padding(horizontal = PageMargin).fillMaxWidth()
+                .then(if (Mai.palette.lit) Modifier.glass() else Modifier.clip(RoundedCornerShape(10.dp)).background(Mai.palette.fill)),
             content = content,
         )
     }

@@ -25,7 +25,8 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
 
 /**
  * The interface itself is black, white and gray. Color is reserved for data: a [Tone] always means a
- * difficulty, and nothing else on screen competes with it or with the song jackets.
+ * difficulty. Only what lies behind the main pages has another one, taken from the board the player has chosen;
+ * see [OnGlow].
  */
 @Immutable
 data class Palette(
@@ -37,6 +38,16 @@ data class Palette(
     val fill: Color,
     val alert: Color,
     val dark: Boolean,
+    /** Whether the page is a colored one, so that blocks on it are glass. */
+    val lit: Boolean = false,
+)
+
+/** The same colors where the page shines through: grays that go with any color below them. */
+private fun Palette.lit() = copy(
+    sub = ink.copy(alpha = 0.62f),
+    faint = ink.copy(alpha = 0.34f),
+    fill = Color.White.copy(alpha = if (dark) 0.09f else 0.6f),
+    lit = true,
 )
 
 /** Colors of one difficulty: a solid [block] with [onBlock] text, or [text] directly on the page. */
@@ -125,6 +136,19 @@ private fun miuixColors(p: Palette): Colors {
             sliderBackground = p.fill, sliderKeyPoint = p.faint, sliderKeyPointForeground = p.faint,
         )
     }
+}
+
+/** For [content] on a colored page. */
+@Composable
+fun OnGlow(content: @Composable () -> Unit) {
+    val palette = Mai.palette
+    CompositionLocalProvider(LocalPalette provides remember(palette) { palette.lit() }, content)
+}
+
+/** For what a page on a colored background opens above itself. */
+@Composable
+fun OffGlow(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalPalette provides if (Mai.palette.dark) DarkPalette else LightPalette, content)
 }
 
 @Composable

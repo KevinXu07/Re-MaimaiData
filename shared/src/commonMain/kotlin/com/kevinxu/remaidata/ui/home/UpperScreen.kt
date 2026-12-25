@@ -1,8 +1,5 @@
 package com.kevinxu.remaidata.ui.home
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -39,6 +36,7 @@ import com.kevinxu.remaidata.data.model.Outfit
 import com.kevinxu.remaidata.data.model.RatingFrame
 import com.kevinxu.remaidata.resources.*
 import com.kevinxu.remaidata.ui.components.LookPicture
+import com.kevinxu.remaidata.ui.components.grownTo
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.imageResource
 import org.jetbrains.compose.resources.painterResource
@@ -101,8 +99,7 @@ private fun Modifier.at(x: Int, y: Int, width: Int, height: Int) = offset(x.dp, 
 @Composable
 private fun Total(rating: Int, modifier: Modifier) {
     val digits = imageResource(Res.drawable.rating_digits)
-    val shown = remember { Animatable(0f) }
-    LaunchedEffect(rating) { shown.animateTo(rating.toFloat(), tween(700, easing = FastOutSlowInEasing)) }
+    val shown by grownTo(rating.toFloat())
     Box(modifier) {
         Image(painterResource(ratingFrame(RatingFrame.of(rating))), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
         Canvas(Modifier.fillMaxSize()) {
@@ -111,7 +108,7 @@ private fun Total(rating: Int, modifier: Modifier) {
             if (cell == 0) return@Canvas
             val width = 20.dp.toPx()
             val height = width * digits.height / cell
-            shown.value.roundToInt().toString().reversed().forEachIndexed { i, digit ->
+            shown.roundToInt().toString().reversed().forEachIndexed { i, digit ->
                 drawImage(
                     digits,
                     srcOffset = IntOffset((digit - '0') * cell, 0),

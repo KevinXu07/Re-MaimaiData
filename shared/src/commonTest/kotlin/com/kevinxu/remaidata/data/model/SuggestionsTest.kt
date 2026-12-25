@@ -52,6 +52,18 @@ class SuggestionsTest {
     }
 
     @Test
+    fun plansKeepChartsWithAndWithoutAScoreApart() {
+        val played = song(101, 14.5)
+        val fresh = song(102, 14.2)
+        val records = baseRecords + record(played, 100.4)
+        val plans = Plans.of((base + played + fresh).associateBy { it.id }, records, emptyMap())
+
+        assertEquals(listOf(101), plans.played.charts.map { it.song.id })
+        assertEquals(listOf(102), plans.unplayed.charts.map { it.song.id })
+        assertEquals(plans.total + plans.played.charts.single().gain, plans.played.totalAfter)
+    }
+
+    @Test
     fun totalCountsEveryReplacedChartOnce() {
         val a = song(101, 14.5)
         val b = song(102, 14.6)

@@ -18,6 +18,30 @@ data class Suggestion(
     val expected: Double,
 )
 
+/** Longer lists than this are no longer a suggestion. */
+private const val LIST_SIZE = 30
+
+/** How many charts the promised total takes; about one visit to the arcade. */
+const val GOAL_SIZE = 5
+
+/** The most worthwhile [charts], and the total after reaching the first [GOAL_SIZE] of them. */
+@Immutable
+data class Plan(val charts: List<Suggestion>, val totalAfter: Int)
+
+/** What to play next, apart for charts with and without a score, and the [total] it starts from. */
+@Immutable
+data class Plans(val total: Int, val played: Plan, val unplayed: Plan) {
+    companion object {
+        fun of(songs: Map<Int, Song>, records: List<Record>, stats: Map<Int, List<ChartStat>>): Plans {
+            val isNew = { id: Int -> songs[id]?.isNew }
+            val best = Best50.from(records, isNew)
+            fun plan(charts: List<Suggestion>) = Plan(charts.take(LIST_SIZE), Suggestions.totalAfter(charts.take(GOAL_SIZE), records, isNew))
+            val (played, unplayed) = Suggestions.from(songs.values.toList(), records, stats, best).partition { it.record != null }
+            return Plans(best.total, plan(played), plan(unplayed))
+        }
+    }
+}
+
 object Suggestions {
     /** Ranks people aim for; everything below A is a failed play. */
     private val Targets = Rank.entries.filter { it <= Rank.A }

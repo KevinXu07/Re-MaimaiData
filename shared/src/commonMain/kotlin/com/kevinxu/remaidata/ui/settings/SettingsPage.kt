@@ -81,7 +81,7 @@ fun SettingsPage(bottomInset: Dp) {
     }
 
     LazyColumn(
-        Modifier.fillMaxSize().statusBarsPadding().overScrollVertical(),
+        Modifier.fillMaxSize().statusBarsPadding().fadingTop().overScrollVertical(),
         contentPadding = pagePadding(ReadingWidth, bottomInset + 16.dp),
     ) {
         item(key = "title") { PageTitle("设置") }
@@ -98,7 +98,7 @@ fun SettingsPage(bottomInset: Dp) {
         item(key = "appearance") {
             BlockTitle("外观")
             Block {
-                Row(Modifier.fillMaxWidth().selectableGroup().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().selectableGroup().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemeMode.entries.forEach { mode ->
                         ThemeOption(mode, settings.themeMode == mode, Modifier.weight(1f)) { graph.settings.update { it.copy(themeMode = mode) } }
                     }
@@ -172,13 +172,13 @@ fun SettingsPage(bottomInset: Dp) {
 private fun Account(name: String?, prober: Prober, rating: Int?, syncedAt: Long?, onLogin: () -> Unit, onLogout: () -> Unit) {
     val p = Mai.palette
     if (name == null) {
-        Block(Modifier.padding(top = 4.dp)) {
+        Block {
             LineItem("登录查分器", note = "从水鱼或落雪同步成绩", onClick = onLogin) { Chevron() }
         }
         return
     }
-    Block(Modifier.padding(top = 4.dp)) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Block {
+        Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(name, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
@@ -190,7 +190,7 @@ private fun Account(name: String?, prober: Prober, rating: Int?, syncedAt: Long?
             }
             if (rating != null) Num("$rating", 26.sp, Modifier.padding(start = 12.dp))
         }
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AccountAction("切换账号", p.ink, onLogin)
             AccountAction("退出登录", p.alert, onLogout)
         }

@@ -17,55 +17,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kevinxu.remaidata.LocalAppGraph
+import com.kevinxu.remaidata.data.model.GOAL_SIZE
+import com.kevinxu.remaidata.data.model.Plan
 import com.kevinxu.remaidata.data.model.Suggestion
-import com.kevinxu.remaidata.data.model.Suggestions
 import com.kevinxu.remaidata.ui.components.*
 import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Route
 import com.kevinxu.remaidata.ui.theme.Mai
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.utils.overScrollVertical
-
-/** Longer lists than this are no longer a suggestion. */
-private const val LIST_SIZE = 30
-
-/** How many charts the promised total takes; about one visit to the arcade. */
-internal const val GOAL_SIZE = 5
-
-/** Charts of one tab, and the total after reaching the first [GOAL_SIZE] of them. */
-@Immutable
-internal data class Plan(val charts: List<Suggestion>, val totalAfter: Int)
-
-@Immutable
-internal data class Plans(val total: Int, val played: Plan, val unplayed: Plan)
-
-/** Null until worked out, which takes too long for the main thread. */
-@Composable
-internal fun rememberPlans(): Plans? {
-    val graph = LocalAppGraph.current
-    val library by graph.songs.library.collectAsStateWithLifecycle()
-    val stats by graph.songs.chartStats.collectAsStateWithLifecycle()
-    // Without the statistics the pick is another one, which would only be seen to change right away.
-    val statsLoaded by graph.songs.statsLoaded.collectAsStateWithLifecycle()
-    val player by graph.player.player.collectAsStateWithLifecycle()
-    val best = rememberBest50()
-    return produceState<Plans?>(null, library, stats, statsLoaded, best) {
-        if (!statsLoaded) return@produceState
-        val songs = library ?: return@produceState
-        val records = player?.data?.records ?: return@produceState
-        val current = best ?: return@produceState
-        value = withContext(Dispatchers.Default) {
-            fun plan(charts: List<Suggestion>) = Plan(
-                charts.take(LIST_SIZE),
-                Suggestions.totalAfter(charts.take(GOAL_SIZE), records) { songs.byId[it]?.isNew },
-            )
-            val (played, unplayed) = Suggestions.from(songs.songs, records, stats, current).partition { it.record != null }
-            Plans(current.total, plan(played), plan(unplayed))
-        }
-    }.value
-}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -73,7 +33,7 @@ fun SuggestionsScreen() {
     val graph = LocalAppGraph.current
     val navigator = LocalNavigator.current
     val player by graph.player.player.collectAsStateWithLifecycle()
-    val plans = rememberPlans()
+    val plans by graph.plans.collectAsStateWithLifecycle()
     var showUnplayed by rememberSaveable { mutableStateOf(false) }
     val data = player?.data
 
@@ -89,16 +49,16 @@ fun SuggestionsScreen() {
                 line("empty") { EmptyNote("还没有成绩", message = "在主页下拉同步一次。") }
                 return@LazyVerticalGrid
             }
-            if (plans == null) return@LazyVerticalGrid
-            val plan = if (showUnplayed) plans.unplayed else plans.played
-            line("goal") { Goal(plans.total, plan) }
+            val found = plans ?: return@LazyVerticalGrid
+            val plan = if (showUnplayed) found.unplayed else found.played
+            line("goal") { Goal(found.total, plan) }
             stickyHeader(key = "tabs") {
                 Row(
                     Modifier.fillMaxWidth().background(Mai.palette.page).padding(horizontal = PageMargin).padding(top = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    TotalTab("打过的", plans.played.charts.size, !showUnplayed) { showUnplayed = false }
-                    TotalTab("没打过的", plans.unplayed.charts.size, showUnplayed) { showUnplayed = true }
+                    TotalTab("打过的", found.played.charts.size, !showUnplayed) { showUnplayed = false }
+                    TotalTab("没打过的", found.unplayed.charts.size, showUnplayed) { showUnplayed = true }
                 }
             }
             if (plan.charts.isEmpty()) {

@@ -8,7 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kevinxu.remaidata.LocalAppGraph
 import com.kevinxu.remaidata.data.model.LookItem
 import com.kevinxu.remaidata.data.model.Outfit
-import com.kevinxu.remaidata.ui.components.TileShape
+import com.kevinxu.remaidata.ui.components.PaneShape
 import com.kevinxu.remaidata.ui.scores.rememberBest50
 
 /** What the player shows in the game, as far as the prober knows it. */
@@ -40,6 +40,6 @@ internal fun PlayerHeader(modifier: Modifier) {
             best != null -> outfit.title ?: Outfit.Default.title!!
             else -> LookItem(0, if (syncing) "正在同步成绩" else "还没有成绩")
         },
-        modifier = modifier.clip(TileShape),
+        modifier = modifier.clip(PaneShape),
     )
 }

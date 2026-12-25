@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.kevinxu.remaidata.ui.main.hasSystemBottomBar
 import com.kevinxu.remaidata.ui.theme.Mai
+import com.kevinxu.remaidata.ui.theme.OffGlow
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.window.WindowBottomSheet
@@ -21,7 +22,7 @@ import top.yukonga.miuix.kmp.window.WindowDialog
  */
 
 @Composable
-fun Sheet(show: Boolean, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+fun Sheet(show: Boolean, onDismiss: () -> Unit, content: @Composable () -> Unit) = OffGlow {
     val color = Mai.palette.sheet
     val corner = 16.dp
     val margin = DpSize(PageMargin, 0.dp)
@@ -34,7 +35,7 @@ fun Sheet(show: Boolean, onDismiss: () -> Unit, content: @Composable () -> Unit)
 
 /** A question with its [answers] side by side. */
 @Composable
-fun Question(show: Boolean, title: String, summary: String?, onDismiss: () -> Unit, answers: @Composable RowScope.() -> Unit) {
+fun Question(show: Boolean, title: String, summary: String?, onDismiss: () -> Unit, answers: @Composable RowScope.() -> Unit) = OffGlow {
     val color = Mai.palette.sheet
     val content = @Composable {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), content = answers)

@@ -161,7 +161,7 @@ private fun Usual(strengths: Strengths) {
 }
 
 /** What stands out, in a sentence. */
-internal fun verdict(strengths: Strengths): String {
+private fun verdict(strengths: Strengths): String {
     val (strong, weak) = strengths.patterns.filter { it.isClear }.partition { it.share > strengths.usual }
     fun names(forms: List<PatternForm>) = forms.joinToString("、") { it.pattern.name }
     return when {

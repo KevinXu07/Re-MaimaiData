@@ -10,6 +10,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.toClipEntry
 import androidx.core.view.WindowCompat
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import com.kevinxu.remaidata.data.local.ThemeMode
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
@@ -41,6 +43,8 @@ actual fun appDataDirectory(): Path {
 actual fun createHttpClient(config: HttpClientConfig<*>.() -> Unit): HttpClient = HttpClient(OkHttp) {
     config()
 }
+
+actual fun ImageRequest.Builder.readable(): ImageRequest.Builder = allowHardware(false)
 
 actual fun plainTextClipEntry(text: String): ClipEntry = ClipData.newPlainText("text", text).toClipEntry()
 
