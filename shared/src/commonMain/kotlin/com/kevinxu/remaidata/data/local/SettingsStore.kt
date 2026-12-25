@@ -1,5 +1,6 @@
 package com.kevinxu.remaidata.data.local
 
+import com.kevinxu.remaidata.data.model.Outfit
 import com.kevinxu.remaidata.data.model.PickRules
 import com.kevinxu.remaidata.data.remote.AppJson
 import com.kevinxu.remaidata.platform.SecretStore
@@ -46,6 +47,7 @@ data class AppSettings(
     val searchHistory: List<String> = emptyList(),
     val dataVersion: String = "",
     val chartStatsUpdatedAt: Long = 0L,
+    val patternsUpdatedAt: Long = 0L,
     /** Whom [currentUser] is signed in to. */
     val prober: Prober = Prober.DivingFish,
     val currentUser: String? = null,
@@ -57,6 +59,8 @@ data class AppSettings(
     val lastVersionQuery: String = "",
     val lastVersionDifficulty: Int = 3,
     val pickRules: PickRules = PickRules(),
+    /** What was picked for the home page; it goes before the player's own. */
+    val outfit: Outfit = Outfit(),
 ) {
     val currentAccount: SavedAccount? get() = accounts.firstOrNull(::isCurrent)
 

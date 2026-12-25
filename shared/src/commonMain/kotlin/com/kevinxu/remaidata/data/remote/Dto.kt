@@ -1,11 +1,15 @@
 package com.kevinxu.remaidata.data.remote
 
+import com.kevinxu.remaidata.data.model.COURSES
 import com.kevinxu.remaidata.data.model.Chart
+import com.kevinxu.remaidata.data.model.ChartPatterns
 import com.kevinxu.remaidata.data.model.ChartStat
 import com.kevinxu.remaidata.data.model.ChartType
 import com.kevinxu.remaidata.data.model.Difficulty
 import com.kevinxu.remaidata.data.model.Genre
 import com.kevinxu.remaidata.data.model.Notes
+import com.kevinxu.remaidata.data.model.Pattern
+import com.kevinxu.remaidata.data.model.Outfit
 import com.kevinxu.remaidata.data.model.PlayerProfile
 import com.kevinxu.remaidata.data.model.Record
 import com.kevinxu.remaidata.data.model.Song
@@ -130,7 +134,11 @@ data class PlayerRecordsResponse(
     @SerialName("additional_rating") val additionalRating: Int = 0,
     val records: List<Record> = emptyList(),
 ) {
-    fun profile() = PlayerProfile(username, nickname, plate, rating, additionalRating)
+    fun profile() = PlayerProfile(username, nickname, plate, rating, additionalRating, Outfit(course = course))
+
+    /** Diving-Fish counts without the 真传 that comes after the tenth in the game. With 0 there may just be nothing known. */
+    private val course: Int?
+        get() = (if (additionalRating > 10) additionalRating + 1 else additionalRating).takeIf { it in 1..COURSES.lastIndex }
 }
 
 @Serializable
@@ -138,3 +146,47 @@ data class LoginRequest(val username: String, val password: String)
 
 @Serializable
 data class ErrorResponse(val message: String? = null)
+
+/** Tags of DXRating's players, for all charts at once. */
+@Serializable
+data class ChartTagsResponse(val tags: List<TagDto>, val tagSongs: List<TaggedSheetDto>) {
+    /** Leaves out what is not a pattern. Descriptions are kept from [known] ones, as many here are only jokes. */
+    fun toPatterns(known: List<Pattern>): ChartPatterns {
+        val patterns = tags.filter { it.group == PATTERN_GROUP }.mapNotNull { tag ->
+            known.firstOrNull { it.id == tag.id } ?: tag.name["zh-Hans"]?.let { Pattern(tag.id, it) }
+        }.sortedBy { it.id }
+        val ids = patterns.mapTo(HashSet()) { it.id }
+        val charts = HashMap<String, MutableList<Int>>()
+        for (sheet in tagSongs) {
+            if (sheet.score < 0) continue
+            val type = when (sheet.type) { "dx" -> ChartType.DX; "std" -> ChartType.SD; else -> continue }
+            val index = Difficulty.standard.indexOfFirst { it.name.equals(sheet.difficulty, ignoreCase = true) }
+            if (index < 0) continue
+            val own = charts.getOrPut(ChartPatterns.key(sheet.title, type, index)) { mutableListOf() }
+            if (sheet.tag in ids && sheet.tag !in own) own += sheet.tag
+        }
+        return ChartPatterns(patterns, charts)
+    }
+
+    private companion object {
+        /** The other groups say how hard or how good a chart is. */
+        const val PATTERN_GROUP = 1
+    }
+}
+
+@Serializable
+data class TagDto(
+    val id: Int,
+    @SerialName("localized_name") val name: Map<String, String> = emptyMap(),
+    @SerialName("group_id") val group: Int = 0,
+)
+
+@Serializable
+data class TaggedSheetDto(
+    @SerialName("song_id") val title: String,
+    @SerialName("sheet_type") val type: String,
+    @SerialName("sheet_difficulty") val difficulty: String,
+    @SerialName("tag_id") val tag: Int,
+    /** Votes for minus votes against. */
+    val score: Int = 0,
+)

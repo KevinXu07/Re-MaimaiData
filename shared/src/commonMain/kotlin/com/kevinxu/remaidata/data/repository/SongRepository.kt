@@ -3,6 +3,7 @@ package com.kevinxu.remaidata.data.repository
 import androidx.compose.runtime.Immutable
 import com.kevinxu.remaidata.data.local.FileStore
 import com.kevinxu.remaidata.data.local.SettingsStore
+import com.kevinxu.remaidata.data.model.ChartPatterns
 import com.kevinxu.remaidata.data.model.ChartStat
 import com.kevinxu.remaidata.data.model.Song
 import com.kevinxu.remaidata.data.remote.AppJson
@@ -47,6 +48,10 @@ class SongRepository(
     private val _statsLoaded = MutableStateFlow(false)
     val statsLoaded: StateFlow<Boolean> = _statsLoaded.asStateFlow()
 
+    /** What the charts consist of; null until loaded. */
+    private val _patterns = MutableStateFlow<ChartPatterns?>(null)
+    val patterns: StateFlow<ChartPatterns?> = _patterns.asStateFlow()
+
     suspend fun load() {
         val cached = files.read(FileStore.SONG_DATA)
         val version = settings.settings.value.dataVersion
@@ -61,6 +66,31 @@ class SongRepository(
             runCatching { parseStats(raw) }.onSuccess { _chartStats.value = it }
         }
         _statsLoaded.value = true
+    }
+
+    suspend fun loadPatterns() = withContext(Dispatchers.Default) {
+        val saved = files.read(FileStore.CHART_PATTERNS)?.let { runCatching { AppJson.decodeFromString<ChartPatterns>(it) }.getOrNull() }
+        _patterns.value = saved ?: AppJson.decodeFromString<ChartPatterns>(Res.readBytes("files/chart_patterns.json").decodeToString())
+    }
+
+    /** Asks for new tags at most every two weeks unless [force] is set. */
+    suspend fun refreshPatterns(force: Boolean = false) {
+        val now = Clock.System.now().toEpochMilliseconds()
+        if (!force && now - settings.settings.value.patternsUpdatedAt < PATTERNS_TTL_MS) return
+        val response = api.fetchChartTags()
+        withContext(Dispatchers.Default) {
+            val fresh = response.toPatterns(known = _patterns.value?.patterns.orEmpty())
+            check(!fresh.isEmpty) { "No tags" }
+            files.write(FileStore.CHART_PATTERNS, AppJson.encodeToString(fresh))
+            _patterns.value = fresh
+        }
+        settings.update { it.copy(patternsUpdatedAt = now) }
+    }
+
+    /** What scores are compared by. The tags may fail: there is always a set of them, and it hardly changes. */
+    suspend fun refreshAnalysisData() {
+        refreshChartStats(force = true)
+        runCatching { refreshPatterns(force = true) }
     }
 
     /** Returns update info when the remote song data is newer than what's installed. */
@@ -108,5 +138,6 @@ class SongRepository(
     companion object {
         const val BUNDLED_VERSION = "20261111"
         private const val STATS_TTL_MS = 5L * 24 * 60 * 60 * 1000
+        private const val PATTERNS_TTL_MS = 14L * 24 * 60 * 60 * 1000
     }
 }

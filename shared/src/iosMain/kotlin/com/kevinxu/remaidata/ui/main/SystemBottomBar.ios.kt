@@ -94,7 +94,7 @@ private val Tab.symbol: String
     get() = when (this) {
         Tab.Home -> "house.fill"
         Tab.Songs -> "opticaldisc.fill"
-        Tab.Scores -> "chart.bar.fill"
+        Tab.Tools -> "square.grid.2x2.fill"
         Tab.Settings -> "slider.horizontal.3"
     }
 

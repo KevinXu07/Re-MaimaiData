@@ -46,6 +46,9 @@ class MaimaiApi(
     suspend fun downloadChartStats(): String =
         client.get("$DIVING_FISH/api/maimaidxprober/chart_stats").ensureOk().bodyAsText()
 
+    suspend fun fetchChartTags(): ChartTagsResponse =
+        AppJson.decodeFromString(client.get("$DXRATING/api/v1/tags").ensureOk().bodyAsText())
+
     /** Logs in to Diving-Fish and returns the `jwt_token` cookie value. */
     suspend fun login(username: String, password: String): String {
         val response = client.post("$DIVING_FISH/api/maimaidxprober/login") {
@@ -76,17 +79,9 @@ class MaimaiApi(
         return AppJson.decodeFromString(response.bodyAsText())
     }
 
-    private suspend fun HttpResponse.ensureOk(): HttpResponse {
-        if (!status.isSuccess()) throw ApiException(errorMessage() ?: "请求失败（${status.value}）")
-        return this
-    }
-
-    private suspend fun HttpResponse.errorMessage(): String? = runCatching {
-        AppJson.decodeFromString<ErrorResponse>(bodyAsText()).message
-    }.getOrNull()?.takeIf { it.isNotBlank() }
-
     companion object {
         const val DIVING_FISH = "https://www.diving-fish.com"
+        const val DXRATING = "https://miruku.dxrating.net"
         const val DATA_UPDATE_URL = "https://bucket-1256206908.cos.ap-shanghai.myqcloud.com/update.json"
         const val APP_UPDATE_URL = "https://raw.githubusercontent.com/KevinXu07/Re-MaimaiData/master/update.json"
         const val PROJECT_URL = "https://github.com/KevinXu07/Re-MaimaiData"
@@ -94,3 +89,12 @@ class MaimaiApi(
 }
 
 class TokenExpiredException : Exception("登录已过期，请重新登录")
+
+internal suspend fun HttpResponse.ensureOk(): HttpResponse {
+    if (!status.isSuccess()) throw ApiException(errorMessage() ?: "请求失败（${status.value}）")
+    return this
+}
+
+private suspend fun HttpResponse.errorMessage(): String? = runCatching {
+    AppJson.decodeFromString<ErrorResponse>(bodyAsText()).message
+}.getOrNull()?.takeIf { it.isNotBlank() }

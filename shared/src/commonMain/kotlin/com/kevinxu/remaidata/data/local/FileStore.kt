@@ -34,6 +34,7 @@ class FileStore(private val root: Path = appDataDirectory()) {
     companion object {
         const val SONG_DATA = "songs.json"
         const val CHART_STATS = "chart_stats.json"
+        const val CHART_PATTERNS = "chart_patterns.json"
         const val PLAYER = "player.json"
         const val SETTINGS = "settings.json"
     }

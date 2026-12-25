@@ -6,20 +6,32 @@ import com.kevinxu.remaidata.data.local.FileStore
 import com.kevinxu.remaidata.data.local.Prober
 import com.kevinxu.remaidata.data.local.SavedAccount
 import com.kevinxu.remaidata.data.local.SettingsStore
+import com.kevinxu.remaidata.data.model.Look
+import com.kevinxu.remaidata.data.model.LookItem
 import com.kevinxu.remaidata.data.model.PlayerData
 import com.kevinxu.remaidata.data.model.PlayerProfile
 import com.kevinxu.remaidata.data.model.Record
+import com.kevinxu.remaidata.data.model.plateNamed
 import com.kevinxu.remaidata.data.remote.AppJson
 import com.kevinxu.remaidata.data.remote.LxnsApi
 import com.kevinxu.remaidata.data.remote.MaimaiApi
 import com.kevinxu.remaidata.data.remote.TokenExpiredException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+
+/** How long the scores may wait for the name of a plate to be looked up. */
+private val PLATE_PATIENCE = 8.seconds
 
 @Immutable
 class PlayerState(val data: PlayerData) {
@@ -103,12 +115,30 @@ class PlayerRepository(
     }
 
     private suspend fun fetch(prober: Prober, token: String): PlayerData = when (prober) {
-        Prober.DivingFish -> divingFish.fetchRecords(token).let { playerData(it.profile(), it.records) }
+        Prober.DivingFish -> {
+            val answer = divingFish.fetchRecords(token)
+            val profile = answer.profile()
+            playerData(profile.copy(outfit = profile.outfit.copy(plate = plateId(profile.plate))), answer.records)
+        }
         Prober.Lxns -> coroutineScope {
             val player = async { lxns.fetchPlayer(token) }
             val scores = async { lxns.fetchScores(token) }
             val songs = library.value?.byId.orEmpty()
             playerData(player.await().profile(), scores.await().map { it.toRecord(songs[it.songId]) })
+        }
+    }
+
+    /** The picture of the plate Diving-Fish calls [name]. The scores are there without it, so it is fine to find none. */
+    private suspend fun plateId(name: String): Int? {
+        if (name.isBlank()) return null
+        val known = _player.value?.data?.profile
+        if (known?.plate == name && known.outfit.plate != null) return known.outfit.plate
+        return try {
+            withContext(Dispatchers.Default) { withTimeoutOrNull(PLATE_PATIENCE) { looks(Look.Plate).plateNamed(name)?.id } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
         }
     }
 
@@ -125,6 +155,12 @@ class PlayerRepository(
         files.delete(FileStore.PLAYER)
         _player.value = null
     }
+
+    private val looks = mutableMapOf<Look, List<LookItem>>()
+
+    /** All there is to choose from on LXNS, whoever is signed in. It is asked for once per run. */
+    suspend fun looks(look: Look): List<LookItem> = looks[look]
+        ?: lxns.fetchLooks(look, today = Clock.System.todayIn(TimeZone.currentSystemDefault()).toString()).also { looks[look] = it }
 
     fun forgetAccount(account: SavedAccount) = settings.update { s ->
         s.copy(accounts = s.accounts.filterNot { it.isSameAs(account) })

@@ -101,6 +101,7 @@ fun SettingsPage(bottomInset: Dp) {
                         ThemeOption(mode, settings.themeMode == mode, Modifier.weight(1f)) { graph.settings.update { it.copy(themeMode = mode) } }
                     }
                 }
+                LineItem("机台上屏", note = "主页的背景板、姓名框、头像和称号", onClick = { navigator.push(Route.Looks) }) { Chevron() }
             }
         }
         item(key = "search") {
@@ -129,7 +130,7 @@ fun SettingsPage(bottomInset: Dp) {
                     note = if (stats.isEmpty()) "拟合定数和达成率分布" else "更新于 ${formatDate(settings.chartStatsUpdatedAt)}",
                     action = if (stats.isEmpty()) "下载" else "更新",
                     busy = busy == "stats",
-                    onClick = { run("stats", "更新失败", { graph.songs.refreshChartStats(force = true) }) { toaster.show("谱面统计已更新") } },
+                    onClick = { run("stats", "更新失败", { graph.songs.refreshAnalysisData() }) { toaster.show("谱面统计已更新") } },
                 )
             }
         }

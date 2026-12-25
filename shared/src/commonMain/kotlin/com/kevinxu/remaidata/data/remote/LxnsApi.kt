@@ -1,5 +1,10 @@
 package com.kevinxu.remaidata.data.remote
 
+import com.kevinxu.remaidata.data.model.COURSES
+import com.kevinxu.remaidata.data.model.GRADES
+import com.kevinxu.remaidata.data.model.Look
+import com.kevinxu.remaidata.data.model.LookItem
+import com.kevinxu.remaidata.data.model.Outfit
 import com.kevinxu.remaidata.data.model.PlayerProfile
 import com.kevinxu.remaidata.data.model.Rating
 import com.kevinxu.remaidata.data.model.Record
@@ -25,6 +30,14 @@ class LxnsApi(private val client: HttpClient) {
     suspend fun fetchScores(key: String): List<LxnsScore> =
         get("player/scores", key, ListSerializer(LxnsScore.serializer())).orEmpty()
 
+    /** Everything of a kind that has come out so far, the latest first. */
+    suspend fun fetchLooks(look: Look, today: String): List<LookItem> {
+        val answer = AppJson.decodeFromString<LxnsLooks>(client.get("$SITE/api/v0/maimai/${look.collection}/list").ensureOk().bodyAsText())
+        return (answer.icons + answer.frames + answer.plates + answer.trophies)
+            .filter { it.releasedOn <= today && it.genre != RANDOM }
+            .sortedWith(compareByDescending<LookItem> { it.releasedOn }.thenByDescending { it.id })
+    }
+
     private suspend fun <T : Any> get(path: String, key: String, type: KSerializer<T>): T? {
         // Anything else cannot be sent in a header, and was not part of the key either.
         if (key.isEmpty() || key.any { it !in '!'..'~' }) throw ApiException("密钥里有多余的字符，请重新复制")
@@ -44,6 +57,8 @@ class LxnsApi(private val client: HttpClient) {
 
     companion object {
         private const val SITE = "https://maimai.lxns.net"
+        /** Not pictures, but the game's way to say that each play shows another one. */
+        private const val RANDOM = "随机"
         private const val NO_PLAYER = "落雪上还没有你的舞萌数据，请先在那边同步一次"
 
         /** Where players create their key. */
@@ -59,9 +74,35 @@ data class LxnsPlayer(
     val name: String = "",
     val rating: Int = 0,
     @SerialName("friend_code") val friendCode: Long,
+    val icon: LookItem? = null,
+    val frame: LookItem? = null,
+    @SerialName("name_plate") val plate: LookItem? = null,
+    val trophy: LookItem? = null,
+    @SerialName("course_rank") val course: Int? = null,
+    @SerialName("class_rank") val grade: Int? = null,
 ) {
-    fun profile() = PlayerProfile(username = "$friendCode", nickname = name.toHalfWidth(), rating = rating)
+    fun profile() = PlayerProfile(
+        username = "$friendCode",
+        nickname = name.toHalfWidth(),
+        rating = rating,
+        outfit = Outfit(
+            board = frame?.id,
+            plate = plate?.id,
+            avatar = icon?.id,
+            title = trophy,
+            course = course?.takeIf { it in COURSES.indices },
+            grade = grade?.takeIf { it in GRADES.indices },
+        ),
+    )
 }
+
+@Serializable
+private data class LxnsLooks(
+    val icons: List<LookItem> = emptyList(),
+    val frames: List<LookItem> = emptyList(),
+    val plates: List<LookItem> = emptyList(),
+    val trophies: List<LookItem> = emptyList(),
+)
 
 private const val DX_IDS = 10_000
 

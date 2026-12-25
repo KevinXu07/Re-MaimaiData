@@ -21,8 +21,13 @@ import coil3.compose.LocalPlatformContext
 import coil3.network.HttpException
 import coil3.request.ImageRequest
 import com.kevinxu.remaidata.data.model.GameVersion
+import com.kevinxu.remaidata.data.model.Look
+import com.kevinxu.remaidata.data.model.Outfit
 import com.kevinxu.remaidata.data.model.Song
 import com.kevinxu.remaidata.resources.Res
+import com.kevinxu.remaidata.resources.look_avatar
+import com.kevinxu.remaidata.resources.look_board
+import com.kevinxu.remaidata.resources.look_plate
 import com.kevinxu.remaidata.resources.ver_maimai
 import com.kevinxu.remaidata.resources.ver_maimai_finale
 import com.kevinxu.remaidata.resources.ver_maimai_green
@@ -83,6 +88,29 @@ fun SongCover(
         },
         contentScale = ContentScale.Crop,
         modifier = modifier.clip(RoundedCornerShape(radius)).background(Mai.palette.fill),
+    )
+}
+
+/** A picture of the game: the default one from the app, any other from LXNS. */
+@Composable
+fun LookPicture(look: Look, id: Int, description: String?, modifier: Modifier = Modifier) {
+    if (id == Outfit.Default.id(look)) {
+        val own = when (look) {
+            Look.Avatar -> Res.drawable.look_avatar
+            Look.Plate -> Res.drawable.look_plate
+            else -> Res.drawable.look_board
+        }
+        Image(painterResource(own), description, modifier, contentScale = ContentScale.Crop)
+        return
+    }
+    val context = LocalPlatformContext.current
+    val url = look.url(id)
+    AsyncImage(
+        // The server is slow at times; the small one from the list will do until the large one is ready.
+        model = remember(url, context) { ImageRequest.Builder(context).data(url).placeholderMemoryCacheKey(url).build() },
+        contentDescription = description,
+        contentScale = ContentScale.Crop,
+        modifier = modifier,
     )
 }
 

@@ -32,8 +32,12 @@ import com.kevinxu.remaidata.ui.main.hasSystemBottomBar
 import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Navigator
 import com.kevinxu.remaidata.ui.navigation.Route
+import com.kevinxu.remaidata.ui.home.LooksScreen
 import com.kevinxu.remaidata.ui.scores.Best50PictureScreen
 import com.kevinxu.remaidata.ui.scores.LoginScreen
+import com.kevinxu.remaidata.ui.scores.PatternScreen
+import com.kevinxu.remaidata.ui.scores.ScoresScreen
+import com.kevinxu.remaidata.ui.scores.StrengthsScreen
 import com.kevinxu.remaidata.ui.scores.SuggestionsScreen
 import com.kevinxu.remaidata.ui.settings.AboutScreen
 import com.kevinxu.remaidata.ui.components.LocalToaster
@@ -126,12 +130,16 @@ private fun AppNavHost() {
             ) { CoverViewerScreen(it.songId) }
             entry<Route.Login>(transition = NavTransitions.Modal) { LoginScreen() }
             entry<Route.Best50Picture>(swipeDismiss = swipeBack) { Best50PictureScreen() }
+            entry<Route.Scores>(swipeDismiss = swipeBack) { ScoresScreen() }
             entry<Route.Suggestions>(swipeDismiss = swipeBack) { SuggestionsScreen() }
+            entry<Route.Strengths>(swipeDismiss = swipeBack) { StrengthsScreen() }
+            entry<Route.Pattern>(swipeDismiss = swipeBack) { PatternScreen(it.id) }
             entry<Route.RatingCalculator>(swipeDismiss = swipeBack) { RatingCalculatorScreen() }
             entry<Route.FinaleConverter>(swipeDismiss = swipeBack) { FinaleConverterScreen() }
             entry<Route.VersionProgress>(swipeDismiss = swipeBack) { VersionProgressScreen() }
             entry<Route.LevelProgress>(swipeDismiss = swipeBack) { LevelProgressScreen() }
             entry<Route.RandomPick>(swipeDismiss = swipeBack) { RandomPickScreen() }
+            entry<Route.Looks>(swipeDismiss = swipeBack) { LooksScreen() }
             entry<Route.About>(swipeDismiss = swipeBack) { AboutScreen() }
         }
     }

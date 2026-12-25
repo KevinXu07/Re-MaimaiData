@@ -11,13 +11,17 @@ sealed interface Route : NavKey {
     @Serializable data class SongDetail(val songId: Int, val chart: Int? = null) : Route
     @Serializable data class CoverViewer(val songId: Int) : Route
     @Serializable data object Login : Route
+    @Serializable data object Scores : Route
     @Serializable data object Suggestions : Route
+    @Serializable data object Strengths : Route
+    @Serializable data class Pattern(val id: Int) : Route
     @Serializable data object Best50Picture : Route
     @Serializable data object RatingCalculator : Route
     @Serializable data object FinaleConverter : Route
     @Serializable data object VersionProgress : Route
     @Serializable data object LevelProgress : Route
     @Serializable data object RandomPick : Route
+    @Serializable data object Looks : Route
     @Serializable data object About : Route
 }
 

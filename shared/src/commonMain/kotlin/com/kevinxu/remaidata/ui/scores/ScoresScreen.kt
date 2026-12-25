@@ -12,11 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,97 +24,66 @@ import com.kevinxu.remaidata.ui.components.*
 import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Route
 import com.kevinxu.remaidata.ui.theme.Mai
-import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 
-@Composable
-fun ScoresPage(bottomInset: Dp) {
-    val graph = LocalAppGraph.current
-    val navigator = LocalNavigator.current
-    val settings by graph.settings.settings.collectAsStateWithLifecycle()
-
-    if (settings.token == null) {
-        EmptyNote(
-            title = "登录后查看成绩",
-            modifier = Modifier.statusBarsPadding().padding(pagePadding()),
-            message = "Rating、单曲成绩和完成度来自水鱼或落雪查分器。",
-        ) { PrimaryButton("登录查分器", { navigator.push(Route.Login) }, Modifier.width(160.dp)) }
-    } else {
-        SignedIn(bottomInset)
-    }
-}
-
+/** The best 50 one by one. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SignedIn(bottomInset: Dp) {
+fun ScoresScreen() {
     val graph = LocalAppGraph.current
     val navigator = LocalNavigator.current
     val library by graph.songs.library.collectAsStateWithLifecycle()
     val player by graph.player.player.collectAsStateWithLifecycle()
     val syncing by graph.player.syncing.collectAsStateWithLifecycle()
     val best = rememberBest50()
-    val sync = rememberSyncAction()
     var showNew by rememberSaveable { mutableStateOf(false) }
+    val wide = isWide()
 
-    // The launch sync runs silently; only a pull shows the refresh header.
-    var pulled by remember { mutableStateOf(false) }
-    LaunchedEffect(syncing) { if (!syncing) pulled = false }
-
-    PullToRefresh(
-        isRefreshing = pulled,
-        onRefresh = {
-            pulled = true
-            if (!syncing) sync()
+    SubPageFrame(
+        "成绩",
+        actions = {
+            SyncButton()
+            Spacer(Modifier.width(8.dp))
+            SmallButton({ navigator.push(Route.Best50Picture) }) { Text("B50 图片", fontSize = 14.sp, color = Mai.palette.ink) }
+            Spacer(Modifier.width(10.dp))
         },
-        // Words only; the ring next to the total already shows that a sync is running. [color] paints both
-        // the circle and the words, and a brush is the one thing in the text style that takes precedence.
-        color = Color.Transparent,
-        circleSize = 0.dp,
-        refreshTexts = listOf("下拉同步", "松开同步", "正在同步", "已同步"),
-        refreshTextStyle = TextStyle(Brush.linearGradient(listOf(Mai.palette.sub, Mai.palette.sub)), fontSize = 14.sp),
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
     ) {
-        val wide = isWide()
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(rowColumns()),
-            modifier = Modifier.fillMaxSize().overScrollVertical(),
-            contentPadding = pagePadding(bottom = bottomInset + 8.dp),
-        ) {
-            val profile = player?.data?.profile
-            if (best == null || profile == null) {
-                item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyNote(if (syncing) "正在同步成绩" else "还没有成绩") }
-                return@LazyVerticalGrid
-            }
-            item(key = "total", span = { GridItemSpan(maxLineSpan) }) {
-                Row(Modifier.padding(horizontal = PageMargin).padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
-                    Column(Modifier.weight(1f)) {
+        PullToSync(Modifier.fillMaxWidth().weight(1f)) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(rowColumns()),
+                modifier = Modifier.fillMaxSize().overScrollVertical(),
+                contentPadding = pagePadding(bottom = subPageBottom()),
+            ) {
+                val profile = player?.data?.profile
+                if (best == null || profile == null) {
+                    item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { EmptyNote(if (syncing) "正在同步成绩" else "还没有成绩") }
+                    return@LazyVerticalGrid
+                }
+                item(key = "total", span = { GridItemSpan(maxLineSpan) }) {
+                    Column(Modifier.padding(horizontal = PageMargin).padding(top = 8.dp, bottom = 10.dp)) {
                         Text(profile.nickname.ifBlank { profile.username }, fontSize = 15.sp, color = Mai.palette.sub, maxLines = 1)
                         CountingNum(best.total, 44.sp, Modifier.padding(top = 2.dp).opticalStart(44.sp))
                     }
-                    Row(Modifier.padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SyncButton()
-                        SmallButton({ navigator.push(Route.Best50Picture) }) { Text("B50 图片", fontSize = 14.sp, color = Mai.palette.ink) }
+                }
+                val list = if (showNew) best.new else best.old
+                val floor = @Composable { modifier: Modifier ->
+                    Floor(list, Best50.size(showNew), modifier) { navigator.push(Route.Suggestions) }
+                }
+                stickyHeader(key = "halves") {
+                    Row(Modifier.fillMaxWidth().background(Mai.palette.page).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f).padding(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                            TotalTab("旧版本", best.oldTotal, !showNew) { showNew = false }
+                            TotalTab("新版本", best.newTotal, showNew) { showNew = true }
+                        }
+                        if (wide) floor(Modifier.weight(1f))
                     }
                 }
-            }
-            val list = if (showNew) best.new else best.old
-            val floor = @Composable { modifier: Modifier ->
-                Floor(list, Best50.size(showNew), modifier) { navigator.push(Route.Suggestions) }
-            }
-            stickyHeader(key = "halves") {
-                Row(Modifier.fillMaxWidth().background(Mai.palette.page).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.weight(1f).padding(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                        TotalTab("旧版本", best.oldTotal, !showNew) { showNew = false }
-                        TotalTab("新版本", best.newTotal, showNew) { showNew = true }
+                if (!wide) item(key = "floor") { floor(Modifier) }
+                itemsIndexed(list, key = { _, r -> "${r.songId}-${r.levelIndex}" }, contentType = { _, _ -> "record" }) { index, record ->
+                    RecordRow(index + 1, record, library?.byId?.get(record.songId), Modifier.animateItem()) {
+                        navigator.push(Route.SongDetail(record.songId, record.levelIndex))
                     }
-                    if (wide) floor(Modifier.weight(1f))
-                }
-            }
-            if (!wide) item(key = "floor") { floor(Modifier) }
-            itemsIndexed(list, key = { _, r -> "${r.songId}-${r.levelIndex}" }, contentType = { _, _ -> "record" }) { index, record ->
-                RecordRow(index + 1, record, library?.byId?.get(record.songId), Modifier.animateItem()) {
-                    navigator.push(Route.SongDetail(record.songId, record.levelIndex))
                 }
             }
         }

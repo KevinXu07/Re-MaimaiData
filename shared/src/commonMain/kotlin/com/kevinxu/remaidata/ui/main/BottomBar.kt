@@ -38,7 +38,7 @@ import top.yukonga.miuix.kmp.blur.highlight.Highlight
 import top.yukonga.miuix.kmp.blur.textureBlur
 
 /** The main pages, in bar order. */
-internal enum class Tab(val title: String) { Home("主页"), Songs("曲库"), Scores("成绩"), Settings("设置") }
+internal enum class Tab(val title: String) { Home("主页"), Songs("曲库"), Tools("工具"), Settings("设置") }
 
 /**
  * MiuiX's floating bar over the page, frosted with what [backdrop] has behind it, or solid without one.
@@ -97,7 +97,7 @@ private fun TabIcon(tab: Tab, fill: Float, color: Color) {
             when (tab) {
                 Tab.Home -> house(fill, color)
                 Tab.Songs -> disc(fill, color)
-                Tab.Scores -> bars(fill, color)
+                Tab.Tools -> tiles(fill, color)
                 Tab.Settings -> sliders(fill, color)
             }
         }
@@ -142,14 +142,15 @@ private fun DrawScope.disc(fill: Float, color: Color) {
     drawCircle(color, hole + LINE / 2, center, alpha = 1f - fill, style = Stroke(LINE))
 }
 
-/** Three rising bars that grow from lines to blocks. */
-private fun DrawScope.bars(fill: Float, color: Color) {
-    val width = lerp(LINE + 0.2f, 5f, fill)
-    listOf(5f to 8f, 12f to 13f, 19f to 18f).forEach { (x, height) ->
-        drawRoundRect(color, Offset(x - width / 2, 21f - height), Size(width, height), CornerRadius(lerp(1f, 1.4f, fill)))
+/** Four tiles, two by two. */
+private fun DrawScope.tiles(fill: Float, color: Color) {
+    for (x in listOf(3f, 13f)) for (y in listOf(3f, 13f)) {
+        val topLeft = Offset(x + LINE / 2, y + LINE / 2)
+        val box = Size(8f - LINE, 8f - LINE)
+        drawRoundRect(color, topLeft, box, CornerRadius(1.6f), style = Stroke(LINE))
+        drawRoundRect(color, topLeft, box, CornerRadius(1.6f), alpha = fill)
     }
 }
-
 
 private fun DrawScope.sliders(fill: Float, color: Color) {
     val knob = 3.4f

@@ -64,6 +64,8 @@ data class PlayerProfile(
     val plate: String = "",
     val rating: Int = 0,
     @SerialName("additional_rating") val additionalRating: Int = 0,
+    /** What the player shows in the game. LXNS knows all of it, Diving-Fish the plate and the course. */
+    val outfit: Outfit = Outfit(),
 )
 
 @Serializable

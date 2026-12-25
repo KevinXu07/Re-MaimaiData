@@ -86,7 +86,7 @@ fun SuggestionsScreen() {
             fun line(key: String, content: @Composable () -> Unit) = item(key, span = { GridItemSpan(maxLineSpan) }) { content() }
 
             if (data == null) {
-                line("empty") { EmptyNote("还没有成绩", message = "先在成绩页同步一次。") }
+                line("empty") { EmptyNote("还没有成绩", message = "在主页下拉同步一次。") }
                 return@LazyVerticalGrid
             }
             if (plans == null) return@LazyVerticalGrid

@@ -39,6 +39,7 @@ import com.kevinxu.remaidata.data.model.Chart
 import com.kevinxu.remaidata.data.model.ChartStat
 import com.kevinxu.remaidata.data.model.ChartType
 import com.kevinxu.remaidata.data.model.Difficulty
+import com.kevinxu.remaidata.data.model.Pattern
 import com.kevinxu.remaidata.data.model.Rank
 import com.kevinxu.remaidata.data.model.Rating
 import com.kevinxu.remaidata.data.model.Record
@@ -85,6 +86,8 @@ fun SongDetailScreen(songId: Int, initialChart: Int?) {
     val chart = song.charts.getOrNull(selected) ?: song.charts.first()
     val record = player?.record(songId, chart.index)
     val stat = statsMap[songId]?.getOrNull(chart.index)
+    val tags by graph.songs.patterns.collectAsStateWithLifecycle()
+    val patterns = remember(tags, song, chart) { tags?.patternsOf(song, chart).orEmpty() }
     val tabs = remember(song) { song.charts.map { DifficultyTab(it.difficulty, it.level) } }
 
     val favorite: @Composable RowScope.() -> Unit = {
@@ -97,6 +100,7 @@ fun SongDetailScreen(songId: Int, initialChart: Int?) {
             }
         }
         item(key = "constant") { Constant(chart, stat) }
+        if (patterns.isNotEmpty()) item(key = "patterns") { Patterns(patterns) }
         if (player != null) item(key = "record") { OwnRecord(chart, record) }
         item(key = "notes") { NoteCounts(song, chart) }
         if (!chart.isUtage) item(key = "table") { RatingTable(song, chart, best) }
@@ -303,6 +307,26 @@ private fun Fact(label: String, value: @Composable RowScope.() -> Unit) {
     }
 }
 
+/** What the chart consists of; a tap explains the word. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Patterns(patterns: List<Pattern>) {
+    val toaster = LocalToaster.current
+    Row(Modifier.fillMaxWidth().padding(horizontal = PageMargin).padding(top = 8.dp)) {
+        Text("配置", fontSize = 13.sp, color = Mai.palette.sub, modifier = Modifier.width(48.dp).padding(vertical = 5.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            patterns.forEach { pattern ->
+                Text(
+                    pattern.name,
+                    fontSize = 14.sp,
+                    color = Mai.palette.ink,
+                    modifier = Modifier.clickableNoRipple { if (pattern.about.isNotEmpty()) toaster.show("${pattern.name}：${pattern.about}") }.padding(vertical = 4.dp),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun OwnRecord(chart: Chart, record: Record?) {
     val p = Mai.palette
@@ -386,25 +410,14 @@ private fun Statistics(chart: Chart, stat: ChartStat, record: Record?) {
             RankHistogram(dist, record?.rank, Mai.tone(chart.difficulty).block)
         }
     }
-    if (record != null && stat.dist != null) {
-        val total = stat.dist.sum()
-        val below = stat.dist.take(Rank.entries.size - 1 - record.rank.ordinal).sum()
-        if (total > 0) {
-            Text(
-                "你的 ${record.rank.label} 高于 ${formatDecimal(below / total * 100, 0)}% 的玩家",
-                fontSize = 13.sp,
-                color = p.sub,
-                modifier = Modifier.padding(horizontal = PageMargin).padding(top = 10.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun Figure(label: String, value: String) {
-    Column {
-        RollingNum(value, 20.sp)
-        Text(label, fontSize = 12.sp, color = Mai.palette.sub, modifier = Modifier.padding(top = 2.dp))
+    val share = record?.let { stat.shareBelow(it.achievements) }
+    if (share != null) {
+        Text(
+            "你高于 ${formatDecimal(share * 100, 0)}% 的玩家",
+            fontSize = 13.sp,
+            color = p.sub,
+            modifier = Modifier.padding(horizontal = PageMargin).padding(top = 10.dp),
+        )
     }
 }
 

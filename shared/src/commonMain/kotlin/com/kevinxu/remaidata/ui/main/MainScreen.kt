@@ -15,13 +15,13 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kevinxu.remaidata.LocalAppGraph
 import com.kevinxu.remaidata.ui.home.HomePage
-import com.kevinxu.remaidata.ui.scores.ScoresPage
 import com.kevinxu.remaidata.ui.settings.DataUpdateDialog
 import com.kevinxu.remaidata.ui.settings.SettingsPage
 import com.kevinxu.remaidata.ui.songs.FilterSheet
 import com.kevinxu.remaidata.ui.songs.SongBrowserState
 import com.kevinxu.remaidata.ui.songs.SongsPage
 import com.kevinxu.remaidata.ui.theme.Mai
+import com.kevinxu.remaidata.ui.tools.ToolsPage
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -42,7 +42,8 @@ fun MainScreen() {
     val tabs = rememberTabState(pagerState)
     val browser = remember { SongBrowserState() }
     val pendingUpdate by graph.pendingDataUpdate.collectAsStateWithLifecycle()
-    LaunchedEffect(pagerState.currentPage) { tabs.sync() }
+    // Also when it stops: a touch can hold it up on its way to the selected page.
+    LaunchedEffect(pagerState.currentPage, pagerState.isScrollInProgress) { tabs.sync() }
 
     // System back on a non-first tab returns to the first tab instead of leaving the app.
     val backEnabled by remember { derivedStateOf { tabs.selected != Tab.Home } }
@@ -75,13 +76,9 @@ fun MainScreen() {
             ) { page ->
                 val bottom = inner.calculateBottomPadding()
                 when (Tab.entries[page]) {
-                    Tab.Home -> HomePage(
-                        bottomInset = bottom,
-                        onSearch = { tabs.select(Tab.Songs, onArrived = browser.searchField::requestFocus) },
-                        onScores = { tabs.select(Tab.Scores) },
-                    )
+                    Tab.Home -> HomePage(bottom)
                     Tab.Songs -> SongsPage(bottom, browser)
-                    Tab.Scores -> ScoresPage(bottom)
+                    Tab.Tools -> ToolsPage(bottom)
                     Tab.Settings -> SettingsPage(bottom)
                 }
             }
@@ -125,26 +122,18 @@ private class TabState(val pagerState: PagerState, private val scope: CoroutineS
     var selected by mutableStateOf(Tab.entries[pagerState.currentPage])
         private set
     private var job: Job? = null
-    private var animating = false
+    private val moving: Boolean get() = job?.isActive == true
 
-    /** [onArrived] runs once the page has come to rest, unless something else is selected before that. */
-    fun select(tab: Tab, onArrived: () -> Unit = {}) {
-        if (tab == selected) return
+    fun select(tab: Tab) {
+        if (tab == selected && (moving || pagerState.currentPage == tab.ordinal)) return
         selected = tab
         job?.cancel()
-        animating = true
-        job = scope.launch {
-            try {
-                pagerState.springAnimateToPage(tab.ordinal)
-            } finally {
-                animating = false
-            }
-            onArrived()
-        }
+        job = scope.launch { pagerState.springAnimateToPage(tab.ordinal) }
     }
 
+    /** Follows the pager, except while it passes other pages on the way to the selected one. */
     fun sync() {
-        if (!animating) selected = Tab.entries[pagerState.currentPage]
+        if (!moving) selected = Tab.entries[pagerState.currentPage]
     }
 
     /** 1 on the page itself, 0 from a full page away. */

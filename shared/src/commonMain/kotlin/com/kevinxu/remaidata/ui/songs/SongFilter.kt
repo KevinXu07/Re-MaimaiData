@@ -5,7 +5,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.focus.FocusRequester
 import com.kevinxu.remaidata.data.model.ChartType
 import com.kevinxu.remaidata.data.model.Difficulty
 import com.kevinxu.remaidata.data.model.GameVersion
@@ -46,7 +45,6 @@ class SongBrowserState {
     var query by mutableStateOf("")
     var filter by mutableStateOf(SongFilter())
     var showFilter by mutableStateOf(false)
-    val searchField = FocusRequester()
 }
 
 data class SearchOptions(val aliases: Boolean, val charter: Boolean)

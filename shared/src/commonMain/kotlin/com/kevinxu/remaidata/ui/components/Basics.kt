@@ -85,6 +85,15 @@ fun RollingNum(text: String, size: TextUnit, modifier: Modifier = Modifier, colo
     ) { Num(it, size, color = color) }
 }
 
+/** A number with what it counts below it. */
+@Composable
+fun Figure(label: String, value: String) {
+    Column {
+        RollingNum(value, 20.sp)
+        Text(label, fontSize = 12.sp, color = Mai.palette.sub, modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
 /** Integer that counts to its target. */
 @Composable
 fun CountingNum(value: Int, size: TextUnit, modifier: Modifier = Modifier, color: Color = Mai.palette.ink) {

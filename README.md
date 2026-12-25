@@ -6,16 +6,18 @@
 
 ## 功能
 
-- **主页**：Rating 与新旧版本构成、推分建议、完成度、收藏和新曲，常用工具都从这里进
+- **主页**：照国服机台做的上屏，B50 概览，和其他玩家比的强弱，完成度，新曲和收藏；下拉同步成绩
+- **机台上屏**：背景板、姓名框、头像、Rating 框、段位、阶级和称号都按机台的位置摆放。落雪账号自动用游戏里的那套，水鱼账号自动带上姓名框和段位，其余的可以从游戏的所有收藏品里挑
 - **曲库**：按标题 / 假名 / 别名 / 曲师 / 谱师 / ID 搜索；按流派、版本、谱面类型、难度与定数区间筛选；多种排序；收藏与搜索历史
-- **乐曲详情**：定数与旧定数变化、拟合定数、物量分布、水鱼统计（平均达成率、评级分布）、达成率 → 单曲 Rating 对照、个人成绩；长按复制、封面大图
-- **成绩**：登录水鱼查分器或落雪查分器，B35 + B15 一览，按在线数据重新计算 Rating；下拉同步，多账号切换
+- **乐曲详情**：定数与旧定数变化、拟合定数、谱面配置、物量分布、水鱼统计（平均达成率、评级分布）、达成率 → 单曲 Rating 对照、个人成绩；长按复制、封面大图
+- **成绩**：登录水鱼查分器或落雪查分器，B35 + B15 一览，按在线数据重新计算 Rating；多账号切换
 - **B50 图片**：把 B35 + B15 生成一张图，保存到相册或分享
 - **随机选曲**：在指定的难度、等级和流派里抽一首，并带出自己的成绩
 - **推分建议**：参考个人在相近拟合定数的成绩，列出最值得打的谱面、目标评级与总分涨幅
+- **弱点分析**：和同一张谱的其他玩家比，看你在各等级、各种配置上的强弱，列出没打出平时水平的谱面
 - **工具**：单曲 Rating 计算、目标 Rating 反推、FiNALE → DX 达成率换算
 - **完成度**：按版本查看 将 / 极 / 神 / 舞舞 进度，按等级查看定数分布；曲绘上叠加评级、FC / AP 或 FS / FDX
-- **数据**：内置一份曲目数据，离线可用；启动时检查数据更新；谱面统计每 5 天自动刷新
+- **数据**：内置一份曲目数据，离线可用；启动时检查数据更新；谱面统计每 5 天、配置标签每 14 天自动刷新
 
 > 传分（公众号成绩上传）将在后续版本中迁移。
 
@@ -56,7 +58,10 @@ iosApp/       iOS 应用壳（Xcode 工程）
 
 - [PaperPig/MaimaiData](https://github.com/PaperPig/MaimaiData) —— 原版应用
 - [Diving-Fish](https://github.com/Diving-Fish/maimaidx-prober) —— 谱面数据与查分器
-- [落雪咖啡屋 maimai DX 查分器](https://maimai.lxns.net) —— 成绩数据
+- [落雪咖啡屋 maimai DX 查分器](https://maimai.lxns.net) —— 成绩数据、机台上屏的收藏品；段位和阶级图标来自其[前端仓库](https://github.com/Lxns-Network/maimai-prober-frontend)
+- [HoshinoStarry/maicard](https://github.com/HoshinoStarry/maicard) —— 机台上屏的布局
+- [bakapiano/maimai-b50-video-template](https://github.com/bakapiano/maimai-b50-video-template) —— Rating 框图片
+- [DXRating](https://dxrating.net) —— 谱面配置标签（Data from DXRating）
 - [Yuri-YuzuChaN/maimaiDX](https://github.com/Yuri-YuzuChaN/maimaiDX) —— 别名库
 - [bakapiano](https://github.com/bakapiano/maimaidx-prober-updater-android) —— 传分方案
 - [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix) —— UI 组件库

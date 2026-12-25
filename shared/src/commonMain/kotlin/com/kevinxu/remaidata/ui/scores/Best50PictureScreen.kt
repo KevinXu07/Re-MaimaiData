@@ -47,7 +47,7 @@ fun Best50PictureScreen() {
         val data = player?.data
         val songs = library
         if (data == null || songs == null || best == null) {
-            item(key = "empty") { EmptyNote("还没有成绩", message = "先在成绩页同步一次。") }
+            item(key = "empty") { EmptyNote("还没有成绩", message = "在主页下拉同步一次。") }
             return@SubPage
         }
         val date = isoDate(data.syncedAt)
