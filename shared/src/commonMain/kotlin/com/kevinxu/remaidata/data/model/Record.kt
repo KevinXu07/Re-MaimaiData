@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** A single chart record as returned by the Diving-Fish prober. */
+/** A single chart record, in the form the Diving-Fish prober returns it. */
 @Immutable
 @Serializable
 data class Record(

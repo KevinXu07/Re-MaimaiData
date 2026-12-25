@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kevinxu.remaidata.LocalAppGraph
+import com.kevinxu.remaidata.data.local.Prober
 import com.kevinxu.remaidata.data.local.ThemeMode
 import com.kevinxu.remaidata.data.remote.DataUpdateInfo
 import com.kevinxu.remaidata.ui.LocalAppVersion
@@ -84,7 +85,8 @@ fun SettingsPage(bottomInset: Dp) {
         item(key = "title") { PageTitle("设置") }
         item(key = "account") {
             Account(
-                name = settings.currentUser.takeIf { settings.token != null },
+                name = if (settings.token == null) null else settings.currentAccount?.label ?: settings.currentUser,
+                prober = settings.prober,
                 rating = rememberBest50()?.total,
                 syncedAt = player?.data?.syncedAt,
                 onLogin = { navigator.push(Route.Login) },
@@ -164,11 +166,11 @@ fun SettingsPage(bottomInset: Dp) {
 
 /** Who is signed in, with everything that can be done about it. [name] is null when nobody is. */
 @Composable
-private fun Account(name: String?, rating: Int?, syncedAt: Long?, onLogin: () -> Unit, onLogout: () -> Unit) {
+private fun Account(name: String?, prober: Prober, rating: Int?, syncedAt: Long?, onLogin: () -> Unit, onLogout: () -> Unit) {
     val p = Mai.palette
     if (name == null) {
         Block(Modifier.padding(top = 4.dp)) {
-            LineItem("登录水鱼", note = "同步成绩，查看 B50、推分建议和完成度", onClick = onLogin) { Chevron() }
+            LineItem("登录查分器", note = "从水鱼或落雪同步成绩", onClick = onLogin) { Chevron() }
         }
         return
     }
@@ -177,7 +179,7 @@ private fun Account(name: String?, rating: Int?, syncedAt: Long?, onLogin: () ->
             Column(Modifier.weight(1f)) {
                 Text(name, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    if (syncedAt == null) "还没有同步成绩" else "${formatTime(syncedAt)} 同步",
+                    if (syncedAt == null) "${prober.label}，还没有同步成绩" else "${prober.label}，${formatTime(syncedAt)} 同步",
                     fontSize = 13.sp,
                     color = p.sub,
                     modifier = Modifier.padding(top = 3.dp),

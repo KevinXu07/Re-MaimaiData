@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -84,7 +85,7 @@ fun SongsPage(bottomInset: Dp, state: SongBrowserState) {
                 value = state.query,
                 onValueChange = { state.query = it },
                 placeholder = "曲名、别名、曲师、ID",
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).focusRequester(state.searchField),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = {
                     graph.settings.pushSearchHistory(state.query)

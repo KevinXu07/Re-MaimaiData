@@ -6,9 +6,10 @@
 
 ## 功能
 
+- **主页**：Rating 与新旧版本构成、推分建议、完成度、收藏和新曲，常用工具都从这里进
 - **曲库**：按标题 / 假名 / 别名 / 曲师 / 谱师 / ID 搜索；按分类、版本、谱面类型、难度与定数区间筛选；多种排序；收藏与搜索历史
 - **乐曲详情**：定数与旧定数变化、拟合定数、物量分布、水鱼统计（平均达成率、评级分布）、达成率 → 单曲 Rating 对照、个人成绩；长按复制、封面大图
-- **成绩**：登录水鱼查分器，B35 + B15 一览，按在线数据重新计算 Rating；下拉同步，多账号切换
+- **成绩**：登录水鱼查分器或落雪查分器，B35 + B15 一览，按在线数据重新计算 Rating；下拉同步，多账号切换
 - **B50 图片**：把 B35 + B15 生成一张图，保存到相册或分享
 - **推分建议**：参考个人在相近拟合定数的成绩，列出最值得打的谱面、目标评级与总分涨幅
 - **工具**：单曲 Rating 计算、目标 Rating 反推、FiNALE → DX 达成率换算
@@ -54,6 +55,7 @@ iosApp/       iOS 应用壳（Xcode 工程）
 
 - [PaperPig/MaimaiData](https://github.com/PaperPig/MaimaiData) —— 原版应用
 - [Diving-Fish](https://github.com/Diving-Fish/maimaidx-prober) —— 谱面数据与查分器
+- [落雪咖啡屋 maimai DX 查分器](https://maimai.lxns.net) —— 成绩数据
 - [Yuri-YuzuChaN/maimaiDX](https://github.com/Yuri-YuzuChaN/maimaiDX) —— 别名库
 - [bakapiano](https://github.com/bakapiano/maimaidx-prober-updater-android) —— 传分方案
 - [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix) —— UI 组件库

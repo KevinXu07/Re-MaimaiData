@@ -18,9 +18,23 @@ import kotlinx.serialization.Transient
 
 enum class ThemeMode(val label: String) { System("跟随系统"), Light("浅色"), Dark("深色") }
 
-/** [password] lives in the [SecretStore], never in the settings file. */
+/** Services that keep a player's scores. */
+enum class Prober(val label: String) { DivingFish("水鱼"), Lxns("落雪") }
+
 @Serializable
-data class SavedAccount(val username: String, @Transient val password: String? = null)
+data class SavedAccount(
+    /** What tells accounts of a [prober] apart: the name to sign in with, or the friend code on LXNS. */
+    val username: String,
+    /** Password, or API key on LXNS. Lives in the [SecretStore], never in the settings file. */
+    @Transient val password: String? = null,
+    val prober: Prober = Prober.DivingFish,
+    val nickname: String? = null,
+) {
+    val label: String get() = nickname ?: username
+
+    /** Name of the password in the [SecretStore]; just the user name for those saved before there was a choice. */
+    internal val secretName: String get() = if (prober == Prober.DivingFish) username else "${prober.name}:$username"
+}
 
 @Serializable
 data class AppSettings(
@@ -31,6 +45,8 @@ data class AppSettings(
     val searchHistory: List<String> = emptyList(),
     val dataVersion: String = "",
     val chartStatsUpdatedAt: Long = 0L,
+    /** Whom [currentUser] is signed in to. */
+    val prober: Prober = Prober.DivingFish,
     val currentUser: String? = null,
     /** Session of [currentUser]; kept in the [SecretStore] like the passwords. */
     @Transient val token: String? = null,
@@ -39,7 +55,12 @@ data class AppSettings(
     /** Title of the version last viewed in the progress screen; blank = the newest one. */
     val lastVersionQuery: String = "",
     val lastVersionDifficulty: Int = 3,
-)
+) {
+    val currentAccount: SavedAccount? get() = accounts.firstOrNull(::isCurrent)
+
+    fun isCurrent(account: SavedAccount): Boolean =
+        token != null && account.prober == prober && account.username == currentUser
+}
 
 /** The part of the settings that signs someone in, stored encrypted and apart from the rest. */
 @Serializable
@@ -61,12 +82,12 @@ private data class LegacySettings(val token: String? = null, val accounts: List<
 
 private fun AppSettings.credentials() = Credentials(
     token,
-    accounts.mapNotNull { account -> account.password?.let { account.username to it } }.toMap(),
+    accounts.mapNotNull { account -> account.password?.let { account.secretName to it } }.toMap(),
 )
 
 private fun AppSettings.with(credentials: Credentials) = copy(
     token = credentials.token,
-    accounts = accounts.map { it.copy(password = credentials.passwords[it.username]) },
+    accounts = accounts.map { it.copy(password = credentials.passwords[it.secretName]) },
 )
 
 /**

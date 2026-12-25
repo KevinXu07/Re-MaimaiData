@@ -11,9 +11,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
@@ -34,7 +38,7 @@ import top.yukonga.miuix.kmp.blur.highlight.Highlight
 import top.yukonga.miuix.kmp.blur.textureBlur
 
 /** The main pages, in bar order. */
-internal enum class Tab(val title: String) { Songs("曲库"), Scores("成绩"), Tools("工具"), Settings("设置") }
+internal enum class Tab(val title: String) { Home("主页"), Songs("曲库"), Scores("成绩"), Settings("设置") }
 
 /**
  * MiuiX's floating bar over the page, frosted with what [backdrop] has behind it, or solid without one.
@@ -91,9 +95,9 @@ private fun TabIcon(tab: Tab, fill: Float, color: Color) {
     Canvas(Modifier.size(24.dp)) {
         scale(size.width / 24f, pivot = Offset.Zero) {
             when (tab) {
+                Tab.Home -> house(fill, color)
                 Tab.Songs -> disc(fill, color)
                 Tab.Scores -> bars(fill, color)
-                Tab.Tools -> tiles(fill, color)
                 Tab.Settings -> sliders(fill, color)
             }
         }
@@ -101,6 +105,32 @@ private fun TabIcon(tab: Tab, fill: Float, color: Color) {
 }
 
 private const val LINE = 1.8f
+
+private val House = Path().apply {
+    moveTo(12f, 3.9f)
+    lineTo(20.1f, 10.5f)
+    lineTo(20.1f, 18.1f)
+    quadraticTo(20.1f, 20.1f, 18.1f, 20.1f)
+    lineTo(5.9f, 20.1f)
+    quadraticTo(3.9f, 20.1f, 3.9f, 18.1f)
+    lineTo(3.9f, 10.5f)
+    close()
+}
+
+/** The same with a slot for the doorstep. */
+private val SolidHouse = Path().apply {
+    fillType = PathFillType.EvenOdd
+    addPath(House)
+    addRoundRect(RoundRect(8.6f, 15.3f, 15.4f, 15.3f + LINE, CornerRadius(LINE / 2)))
+}
+
+/** A house with a line for the doorstep, which the walls leave out once they are solid. */
+private fun DrawScope.house(fill: Float, color: Color) {
+    drawPath(House, color, style = Stroke(LINE, join = StrokeJoin.Round))
+    drawPath(SolidHouse, color, alpha = fill)
+    val y = 15.3f + LINE / 2
+    drawLine(color, Offset(9.5f, y), Offset(14.5f, y), LINE, StrokeCap.Round, alpha = 1f - fill)
+}
 
 /** A record: the outer ring thickens inward until only the hole is left. */
 private fun DrawScope.disc(fill: Float, color: Color) {
@@ -120,14 +150,6 @@ private fun DrawScope.bars(fill: Float, color: Color) {
     }
 }
 
-private fun DrawScope.tiles(fill: Float, color: Color) {
-    for (x in listOf(3f, 13f)) for (y in listOf(3f, 13f)) {
-        val topLeft = Offset(x + LINE / 2, y + LINE / 2)
-        val box = Size(8f - LINE, 8f - LINE)
-        drawRoundRect(color, topLeft, box, CornerRadius(1.6f), style = Stroke(LINE))
-        drawRoundRect(color, topLeft, box, CornerRadius(1.6f), alpha = fill)
-    }
-}
 
 private fun DrawScope.sliders(fill: Float, color: Color) {
     val knob = 3.4f

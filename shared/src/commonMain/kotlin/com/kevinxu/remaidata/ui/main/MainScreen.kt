@@ -14,6 +14,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kevinxu.remaidata.LocalAppGraph
+import com.kevinxu.remaidata.ui.home.HomePage
 import com.kevinxu.remaidata.ui.scores.ScoresPage
 import com.kevinxu.remaidata.ui.settings.DataUpdateDialog
 import com.kevinxu.remaidata.ui.settings.SettingsPage
@@ -21,7 +22,6 @@ import com.kevinxu.remaidata.ui.songs.FilterSheet
 import com.kevinxu.remaidata.ui.songs.SongBrowserState
 import com.kevinxu.remaidata.ui.songs.SongsPage
 import com.kevinxu.remaidata.ui.theme.Mai
-import com.kevinxu.remaidata.ui.tools.ToolsPage
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -45,11 +45,11 @@ fun MainScreen() {
     LaunchedEffect(pagerState.currentPage) { tabs.sync() }
 
     // System back on a non-first tab returns to the first tab instead of leaving the app.
-    val backEnabled by remember { derivedStateOf { tabs.selected != Tab.Songs } }
+    val backEnabled by remember { derivedStateOf { tabs.selected != Tab.Home } }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = backEnabled,
-        onBackCompleted = { tabs.select(Tab.Songs) },
+        onBackCompleted = { tabs.select(Tab.Home) },
     )
 
     val backdrop = if (hasSystemBottomBar) null else rememberPageBackdrop()
@@ -75,9 +75,13 @@ fun MainScreen() {
             ) { page ->
                 val bottom = inner.calculateBottomPadding()
                 when (Tab.entries[page]) {
+                    Tab.Home -> HomePage(
+                        bottomInset = bottom,
+                        onSearch = { tabs.select(Tab.Songs, onArrived = browser.searchField::requestFocus) },
+                        onScores = { tabs.select(Tab.Scores) },
+                    )
                     Tab.Songs -> SongsPage(bottom, browser)
                     Tab.Scores -> ScoresPage(bottom)
-                    Tab.Tools -> ToolsPage(bottom)
                     Tab.Settings -> SettingsPage(bottom)
                 }
             }
@@ -123,7 +127,8 @@ private class TabState(val pagerState: PagerState, private val scope: CoroutineS
     private var job: Job? = null
     private var animating = false
 
-    fun select(tab: Tab) {
+    /** [onArrived] runs once the page has come to rest, unless something else is selected before that. */
+    fun select(tab: Tab, onArrived: () -> Unit = {}) {
         if (tab == selected) return
         selected = tab
         job?.cancel()
@@ -134,6 +139,7 @@ private class TabState(val pagerState: PagerState, private val scope: CoroutineS
             } finally {
                 animating = false
             }
+            onArrived()
         }
     }
 

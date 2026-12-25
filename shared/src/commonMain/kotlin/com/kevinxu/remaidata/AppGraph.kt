@@ -4,6 +4,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.kevinxu.remaidata.data.local.FileStore
 import com.kevinxu.remaidata.data.local.SettingsStore
 import com.kevinxu.remaidata.data.remote.DataUpdateInfo
+import com.kevinxu.remaidata.data.remote.LxnsApi
 import com.kevinxu.remaidata.data.remote.MaimaiApi
 import com.kevinxu.remaidata.data.repository.PlayerRepository
 import com.kevinxu.remaidata.data.repository.SongRepository
@@ -25,7 +26,7 @@ class AppGraph private constructor() {
     val files = FileStore()
     val settings = SettingsStore(files, createSecretStore(), scope)
     val songs = SongRepository(api, files, settings)
-    val player = PlayerRepository(api, files, settings)
+    val player = PlayerRepository(api, LxnsApi(api.client), files, settings, songs.library)
 
     private val _ready = MutableStateFlow(false)
     val ready: StateFlow<Boolean> = _ready.asStateFlow()

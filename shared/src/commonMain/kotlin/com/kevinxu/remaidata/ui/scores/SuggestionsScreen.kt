@@ -47,9 +47,12 @@ internal fun rememberPlans(): Plans? {
     val graph = LocalAppGraph.current
     val library by graph.songs.library.collectAsStateWithLifecycle()
     val stats by graph.songs.chartStats.collectAsStateWithLifecycle()
+    // Without the statistics the pick is another one, which would only be seen to change right away.
+    val statsLoaded by graph.songs.statsLoaded.collectAsStateWithLifecycle()
     val player by graph.player.player.collectAsStateWithLifecycle()
     val best = rememberBest50()
-    return produceState<Plans?>(null, library, stats, best) {
+    return produceState<Plans?>(null, library, stats, statsLoaded, best) {
+        if (!statsLoaded) return@produceState
         val songs = library ?: return@produceState
         val records = player?.data?.records ?: return@produceState
         val current = best ?: return@produceState

@@ -10,33 +10,40 @@ object Rating {
      * @param levelX10 chart constant × 10 (e.g. 13.7 → 137)
      * @param achiX10000 achievement × 10000 (e.g. 100.5% → 1005000)
      */
-    fun single(levelX10: Int, achiX10000: Int): Int {
-        val multiplier = when (achiX10000) {
-            in 1005000..Int.MAX_VALUE -> 22.4
-            1004999 -> 22.2
-            in 1000000..1004998 -> 21.6
-            999999 -> 21.4
-            in 995000..999998 -> 21.1
-            in 990000..994999 -> 20.8
-            989999 -> 20.6
-            in 980000..989998 -> 20.3
-            in 970000..979999 -> 20.0
-            969999 -> 17.6
-            in 940000..969998 -> 16.8
-            in 900000..939999 -> 15.2
-            in 800000..899999 -> 13.6
-            799999 -> 12.8
-            in 750000..799998 -> 12.0
-            in 700000..749999 -> 11.2
-            in 600000..699999 -> 9.6
-            in 500000..599999 -> 8.0
-            in 400000..499999 -> 6.4
-            in 300000..399999 -> 4.8
-            in 200000..299999 -> 3.2
-            in 100000..199999 -> 1.6
-            else -> 0.0
-        }
-        return (achiX10000.coerceAtMost(1005000) * levelX10 * multiplier / 10000000).toInt()
+    fun single(levelX10: Int, achiX10000: Int): Int =
+        (achiX10000.coerceAtMost(1005000) * levelX10 * multiplier(achiX10000) / 10000000).toInt()
+
+    private fun multiplier(achiX10000: Int): Double = when (achiX10000) {
+        in 1005000..Int.MAX_VALUE -> 22.4
+        1004999 -> 22.2
+        in 1000000..1004998 -> 21.6
+        999999 -> 21.4
+        in 995000..999998 -> 21.1
+        in 990000..994999 -> 20.8
+        989999 -> 20.6
+        in 980000..989998 -> 20.3
+        in 970000..979999 -> 20.0
+        969999 -> 17.6
+        in 940000..969998 -> 16.8
+        in 900000..939999 -> 15.2
+        in 800000..899999 -> 13.6
+        799999 -> 12.8
+        in 750000..799998 -> 12.0
+        in 700000..749999 -> 11.2
+        in 600000..699999 -> 9.6
+        in 500000..599999 -> 8.0
+        in 400000..499999 -> 6.4
+        in 300000..399999 -> 4.8
+        in 200000..299999 -> 3.2
+        in 100000..199999 -> 1.6
+        else -> 0.0
+    }
+
+    /** The chart constant behind an unrounded [rating], or null if that achievement gives none. */
+    fun constant(rating: Double, achievement: Double): Double? {
+        val achi = (achievement * 10000).roundToInt()
+        val perLevel = achi.coerceAtMost(1005000) * multiplier(achi) / 1000000
+        return if (perLevel > 0) (rating / perLevel * 10).roundToInt() / 10.0 else null
     }
 
     /** [allPerfect] adds the +1 bonus that AP / AP+ charts have received since CiRCLE. */

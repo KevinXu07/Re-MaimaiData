@@ -20,7 +20,7 @@ internal expect fun SystemTabBar(selected: Tab, onSelect: (Tab) -> Unit, modifie
 /** Links the main screen with the system's bottom bar, which stays outside of it to be spared its transitions. */
 @Stable
 class SystemBarState {
-    internal var selected by mutableStateOf(Tab.Songs)
+    internal var selected by mutableStateOf(Tab.Home)
     internal var onSelect: (Tab) -> Unit = {}
 
     /** How far other screens cover the main one, from 0 to 1. */

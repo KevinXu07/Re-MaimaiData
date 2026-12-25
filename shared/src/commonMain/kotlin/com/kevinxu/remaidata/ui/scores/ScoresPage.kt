@@ -28,11 +28,8 @@ import com.kevinxu.remaidata.ui.components.*
 import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Route
 import com.kevinxu.remaidata.ui.theme.Mai
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Refresh
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 @Composable
@@ -45,8 +42,8 @@ fun ScoresPage(bottomInset: Dp) {
         EmptyNote(
             title = "登录后查看成绩",
             modifier = Modifier.statusBarsPadding().padding(pagePadding()),
-            message = "Rating、单曲成绩和完成度都来自水鱼查分器。",
-        ) { PrimaryButton("登录水鱼", { navigator.push(Route.Login) }, Modifier.width(160.dp)) }
+            message = "Rating、单曲成绩和完成度来自水鱼或落雪查分器。",
+        ) { PrimaryButton("登录查分器", { navigator.push(Route.Login) }, Modifier.width(160.dp)) }
     } else {
         SignedIn(bottomInset)
     }
@@ -100,13 +97,7 @@ private fun SignedIn(bottomInset: Dp) {
                         CountingNum(best.total, 44.sp, Modifier.padding(top = 2.dp).opticalStart(44.sp))
                     }
                     Row(Modifier.padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SmallButton({ if (!syncing) sync() }) {
-                            if (syncing) {
-                                Ring(18.dp)
-                            } else {
-                                Icon(MiuixIcons.Refresh, contentDescription = "同步成绩", modifier = Modifier.size(18.dp), tint = Mai.palette.ink)
-                            }
-                        }
+                        SyncButton()
                         SmallButton({ navigator.push(Route.Best50Picture) }) { Text("B50 图片", fontSize = 14.sp, color = Mai.palette.ink) }
                     }
                 }

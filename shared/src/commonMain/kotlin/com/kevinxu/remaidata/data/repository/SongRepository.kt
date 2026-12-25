@@ -43,6 +43,10 @@ class SongRepository(
     private val _chartStats = MutableStateFlow<Map<Int, List<ChartStat>>>(emptyMap())
     val chartStats: StateFlow<Map<Int, List<ChartStat>>> = _chartStats.asStateFlow()
 
+    /** Whether [chartStats] has what was saved last time, if anything. */
+    private val _statsLoaded = MutableStateFlow(false)
+    val statsLoaded: StateFlow<Boolean> = _statsLoaded.asStateFlow()
+
     suspend fun load() {
         val cached = files.read(FileStore.SONG_DATA)
         val version = settings.settings.value.dataVersion
@@ -56,6 +60,7 @@ class SongRepository(
         files.read(FileStore.CHART_STATS)?.let { raw ->
             runCatching { parseStats(raw) }.onSuccess { _chartStats.value = it }
         }
+        _statsLoaded.value = true
     }
 
     /** Returns update info when the remote song data is newer than what's installed. */

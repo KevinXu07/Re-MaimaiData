@@ -27,6 +27,7 @@ private data class Credit(val title: String, val note: String, val url: String)
 private val Credits = listOf(
     Credit("PaperPig/MaimaiData", "原版应用", "https://github.com/PaperPig/MaimaiData"),
     Credit("Diving-Fish/maimaidx-prober", "谱面数据、统计与成绩", "https://github.com/Diving-Fish/maimaidx-prober"),
+    Credit("落雪咖啡屋 maimai DX 查分器", "成绩", "https://maimai.lxns.net"),
     Credit("Yuri-YuzuChaN/maimaiDX", "乐曲别名", "https://github.com/Yuri-YuzuChaN/maimaiDX"),
     Credit("bakapiano/maimaidx-prober-updater-android", "传分方案", "https://github.com/bakapiano/maimaidx-prober-updater-android"),
     Credit("compose-miuix-ui/miuix", "界面组件", "https://github.com/compose-miuix-ui/miuix"),
