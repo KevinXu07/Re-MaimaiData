@@ -17,6 +17,7 @@ sealed interface Route : NavKey {
     @Serializable data object FinaleConverter : Route
     @Serializable data object VersionProgress : Route
     @Serializable data object LevelProgress : Route
+    @Serializable data object RandomPick : Route
     @Serializable data object About : Route
 }
 

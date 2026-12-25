@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kevinxu.remaidata.LocalAppGraph
 import com.kevinxu.remaidata.data.model.Difficulty
 import com.kevinxu.remaidata.data.model.Record
+import com.kevinxu.remaidata.data.model.SongHit
 import com.kevinxu.remaidata.ui.components.*
 import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Route

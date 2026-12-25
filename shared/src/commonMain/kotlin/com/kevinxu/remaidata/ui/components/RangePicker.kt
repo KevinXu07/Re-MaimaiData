@@ -37,6 +37,8 @@ fun RangePicker(
     bounds: ClosedFloatingPointRange<Float>,
     label: String,
     modifier: Modifier = Modifier,
+    /** How a value is read out. */
+    format: (Float) -> String = { formatDs(it.toDouble()) },
 ) {
     val p = Mai.palette
     val current by rememberUpdatedState(value)
@@ -59,13 +61,18 @@ fun RangePicker(
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     val at = valueAt(down.position.x)
-                    val toStart = abs(at - current.start)
-                    val toEnd = abs(at - current.endInclusive)
-                    // With both ends on the same spot, the side of the touch decides.
-                    val end = if (toStart < toEnd || (toStart == toEnd && at < current.start)) 0 else 1
+                    // How far the touch is to the right of both ends, if they are on the same spot.
+                    val beside = if (current.start < current.endInclusive) null else
+                        down.position.x - inset - (current.start - bounds.start) / span * (size.width - inset * 2)
+                    var end = if (beside != null && beside < 0f || abs(at - current.start) < abs(at - current.endInclusive)) 0 else 1
                     held = end
                     val follow = { c: PointerInputChange -> c.consume(); move(end, valueAt(c.position.x)) }
-                    val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { c, _ -> follow(c) }
+                    val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { c, _ ->
+                        // Taken hold of together, they part in the direction of the drag.
+                        if (beside != null && abs(beside) <= inset * 1.5f) end = if (c.position.x < down.position.x) 0 else 1
+                        held = end
+                        follow(c)
+                    }
                     if (drag != null) horizontalDrag(drag.id, follow)
                     held = null
                 }
@@ -91,7 +98,7 @@ fun RangePicker(
                     .size(size)
                     .background(p.ink, CircleShape)
                     .semantics {
-                        contentDescription = "$label${if (end == 0) "下限" else "上限"} ${formatDs(v.toDouble())}"
+                        contentDescription = "$label${if (end == 0) "下限" else "上限"} ${format(v)}"
                         progressBarRangeInfo = ProgressBarRangeInfo(v, bounds)
                         setProgress { move(end, it); true }
                     },

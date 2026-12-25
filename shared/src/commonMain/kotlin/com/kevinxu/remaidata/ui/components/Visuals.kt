@@ -14,6 +14,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.network.HttpException
@@ -43,6 +45,9 @@ import com.kevinxu.remaidata.resources.ver_maimaidx_2026
 import com.kevinxu.remaidata.resources.ver_maimaidx_2027
 import com.kevinxu.remaidata.resources.ver_maimaidx_cn
 import com.kevinxu.remaidata.ui.theme.Mai
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import kotlin.math.roundToInt
@@ -80,6 +85,20 @@ fun SongCover(
         modifier = modifier.clip(RoundedCornerShape(radius)).background(Mai.palette.fill),
     )
 }
+
+/**
+ * Up to [limit] songs at random whose jackets need no download, [others] only if there are too few [preferred] ones.
+ * Without enough of those, some that do.
+ */
+suspend fun coversAtHand(context: PlatformContext, preferred: List<Song>, others: List<Song>, limit: Int): List<Song> =
+    withContext(Dispatchers.IO) {
+        val cache = SingletonImageLoader.get(context).diskCache
+        val songs = (preferred.shuffled() + others.shuffled()).distinctBy { it.id }
+        val stored = songs.asSequence().filter { cache?.openSnapshot(it.coverUrl)?.close() != null }.take(limit).toList()
+        if (stored.size >= MIN_COVERS) stored else (stored + songs).distinctBy { it.id }.take(MIN_COVERS)
+    }
+
+private const val MIN_COVERS = 6
 
 @Composable
 fun VersionLogo(version: GameVersion, modifier: Modifier = Modifier) {

@@ -6,12 +6,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
-import com.kevinxu.remaidata.data.model.Chart
 import com.kevinxu.remaidata.data.model.ChartType
 import com.kevinxu.remaidata.data.model.Difficulty
 import com.kevinxu.remaidata.data.model.GameVersion
 import com.kevinxu.remaidata.data.model.Genre
 import com.kevinxu.remaidata.data.model.Song
+import com.kevinxu.remaidata.data.model.SongHit
 
 enum class SortMode(val label: String) { Newest("最新"), DsDesc("定数从高到低"), DsAsc("定数从低到高"), Title("标题") }
 
@@ -50,10 +50,6 @@ class SongBrowserState {
 }
 
 data class SearchOptions(val aliases: Boolean, val charter: Boolean)
-
-/** A song together with the chart its row shows. */
-@Immutable
-data class SongHit(val song: Song, val chart: Chart)
 
 /** Ignores case and whitespace; pinyin keyboards insert spaces while composing ("pan do ra"). */
 private fun String.searchKey(): String = filterNot(Char::isWhitespace).lowercase()

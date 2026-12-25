@@ -42,6 +42,7 @@ import com.kevinxu.remaidata.ui.components.Toaster
 import com.kevinxu.remaidata.ui.theme.AppTheme
 import com.kevinxu.remaidata.ui.tools.FinaleConverterScreen
 import com.kevinxu.remaidata.ui.tools.LevelProgressScreen
+import com.kevinxu.remaidata.ui.tools.RandomPickScreen
 import com.kevinxu.remaidata.ui.tools.RatingCalculatorScreen
 import com.kevinxu.remaidata.ui.tools.VersionProgressScreen
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
@@ -130,6 +131,7 @@ private fun AppNavHost() {
             entry<Route.FinaleConverter>(swipeDismiss = swipeBack) { FinaleConverterScreen() }
             entry<Route.VersionProgress>(swipeDismiss = swipeBack) { VersionProgressScreen() }
             entry<Route.LevelProgress>(swipeDismiss = swipeBack) { LevelProgressScreen() }
+            entry<Route.RandomPick>(swipeDismiss = swipeBack) { RandomPickScreen() }
             entry<Route.About>(swipeDismiss = swipeBack) { AboutScreen() }
         }
     }

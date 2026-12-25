@@ -6,6 +6,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,13 +39,54 @@ fun DifficultyTabs(tabs: List<DifficultyTab>, selected: Int, onSelect: (Int) -> 
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         tabs.forEachIndexed { index, tab ->
-            Tab(tab, index == selected, expands = tabs.size > 1) { onSelect(index) }
+            val isSelected = index == selected
+            Tab(
+                tab,
+                isSelected,
+                Modifier.selectable(
+                    selected = isSelected,
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Tab,
+                    onClick = { onSelect(index) },
+                ),
+                expands = tabs.size > 1,
+            )
+        }
+    }
+}
+
+/** Like [DifficultyTabs], but any number of them can stand up. They stay the same width, so names are short. */
+@Composable
+fun DifficultyToggles(selected: Set<Difficulty>, onToggle: (Difficulty) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().height(44.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Difficulty.standard.forEach { difficulty ->
+            val isSelected = difficulty in selected
+            Tab(
+                DifficultyTab(difficulty),
+                isSelected,
+                Modifier.toggleable(
+                    value = isSelected,
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Checkbox,
+                    onValueChange = { onToggle(difficulty) },
+                ),
+                expands = false,
+                name = difficulty.short,
+            )
         }
     }
 }
 
 @Composable
-private fun RowScope.Tab(tab: DifficultyTab, selected: Boolean, expands: Boolean, onClick: () -> Unit) {
+private fun RowScope.Tab(
+    tab: DifficultyTab,
+    selected: Boolean,
+    control: Modifier,
+    expands: Boolean,
+    name: String = tab.difficulty.label,
+) {
     val tone = Mai.tone(tab.difficulty)
     val rise by animateFloatAsState(
         if (selected) 1f else 0f,
@@ -64,13 +106,7 @@ private fun RowScope.Tab(tab: DifficultyTab, selected: Boolean, expands: Boolean
                     cornerRadius = CornerRadius(lerp(2.dp, 6.dp, rise.coerceIn(0f, 1f)).toPx()),
                 )
             }
-            .selectable(
-                selected = selected,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                role = Role.Tab,
-                onClick = onClick,
-            )
+            .then(control)
             .clearAndSetSemantics { contentDescription = listOfNotNull(tab.difficulty.label, tab.level).joinToString(" ") },
         contentAlignment = Alignment.Center,
     ) {
@@ -86,7 +122,7 @@ private fun RowScope.Tab(tab: DifficultyTab, selected: Boolean, expands: Boolean
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (tab.level != null) Num(tab.level, 22.sp, color = tone.onBlock)
-            Num(tab.difficulty.label, if (tab.level != null) 13.sp else 16.sp, color = tone.onBlock)
+            Num(name, if (tab.level != null) 13.sp else 16.sp, color = tone.onBlock)
         }
     }
 }

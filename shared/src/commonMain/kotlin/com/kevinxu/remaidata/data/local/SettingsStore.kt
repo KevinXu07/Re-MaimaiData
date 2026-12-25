@@ -1,5 +1,6 @@
 package com.kevinxu.remaidata.data.local
 
+import com.kevinxu.remaidata.data.model.PickRules
 import com.kevinxu.remaidata.data.remote.AppJson
 import com.kevinxu.remaidata.platform.SecretStore
 import kotlinx.coroutines.CoroutineScope
@@ -55,6 +56,7 @@ data class AppSettings(
     /** Title of the version last viewed in the progress screen; blank = the newest one. */
     val lastVersionQuery: String = "",
     val lastVersionDifficulty: Int = 3,
+    val pickRules: PickRules = PickRules(),
 ) {
     val currentAccount: SavedAccount? get() = accounts.firstOrNull(::isCurrent)
 

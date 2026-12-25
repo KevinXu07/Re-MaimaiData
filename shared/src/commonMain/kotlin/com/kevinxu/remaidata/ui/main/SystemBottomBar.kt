@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
+import com.kevinxu.remaidata.ui.components.isWide
 import kotlin.math.roundToInt
 
 /** Whether the system has a bottom bar of its own that floats like ours: the Liquid Glass one of iOS 26 and later. */
@@ -37,6 +38,8 @@ internal fun systemBarHeight() = 49.dp + WindowInsets.navigationBars.asPaddingVa
 @Composable
 fun SystemBottomBar(state: SystemBarState, opened: Boolean, modifier: Modifier = Modifier) {
     val risen by animateFloatAsState(if (opened) 1f else 0f, spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow))
+    // It takes every touch within its bounds. What is drawn of it gets no wider than this, and the rest is the page's.
+    val width = if (isWide()) Modifier.width(420.dp) else Modifier.fillMaxWidth()
     SystemTabBar(
         selected = state.selected,
         onSelect = { state.onSelect(it) },
@@ -46,6 +49,6 @@ fun SystemBottomBar(state: SystemBarState, opened: Boolean, modifier: Modifier =
                 val hidden = maxOf(1f - risen, (state.covered() / 0.4f).coerceIn(0f, 1f))
                 bar.place(0, (hidden * (bar.height + 24.dp.toPx())).roundToInt())
             }
-        }.fillMaxWidth().height(systemBarHeight()),
+        }.then(width).height(systemBarHeight()),
     )
 }

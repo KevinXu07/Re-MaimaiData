@@ -89,6 +89,10 @@ data class Song(
     fun chart(difficulty: Difficulty): Chart? = charts.firstOrNull { it.difficulty == difficulty }
 }
 
+/** A song together with the one of its charts that is meant. */
+@Immutable
+data class SongHit(val song: Song, val chart: Chart)
+
 enum class Genre(val label: String, val raw: String) {
     POPS("流行&动漫", "流行&动漫"),
     NICONICO("niconico & VOCALOID", "niconico & VOCALOID"),

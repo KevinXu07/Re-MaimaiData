@@ -193,11 +193,18 @@ private fun Board(signedIn: Boolean, wide: Boolean, modifier: Modifier) {
             { Tool("FiNALE 换算", "旧框成绩换达成率", it) { navigator.push(Route.FinaleConverter) } },
         )
     }
+    val random = @Composable { Tile({ navigator.push(Route.RandomPick) }, Modifier.fillMaxWidth()) { Heading("随机选曲", "指定难度和流派，抽一首来打") } }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Gap)) {
         when {
-            !signedIn -> calculators(Modifier)
+            !signedIn -> {
+                random()
+                calculators(Modifier)
+            }
             wide -> Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Gap)) {
-                Suggested(Modifier.weight(1f).fillMaxHeight())
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(Gap)) {
+                    Suggested(Modifier.fillMaxWidth().weight(1f))
+                    random()
+                }
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(Gap)) {
                     Progresses(Modifier.weight(1f))
                     calculators(Modifier)
@@ -206,6 +213,7 @@ private fun Board(signedIn: Boolean, wide: Boolean, modifier: Modifier) {
             else -> {
                 Suggested(Modifier)
                 Progresses(Modifier)
+                random()
                 calculators(Modifier)
             }
         }

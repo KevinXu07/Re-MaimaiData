@@ -76,7 +76,7 @@ fun FilterSheet(
                     }
                 }
 
-                Label("分类")
+                Label("流派")
                 ChoiceFlow {
                     Genre.entries.filter { it != Genre.UTAGE }.forEach { genre ->
                         Choice(genre.label, genre in filter.genres, { onChange { it.copy(genres = it.genres.toggle(genre)) } })
@@ -110,6 +110,6 @@ private fun Label(text: String, top: Dp = 24.dp) {
     )
 }
 
-private fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) this - item else this + item
+internal fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) this - item else this + item
 
 private fun Float.snapToTenth(): Float = (this * 10).roundToInt() / 10f
