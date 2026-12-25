@@ -180,7 +180,7 @@ fun RandomPickScreen() {
         if (isWide()) {
             Row(Modifier.fillMaxWidth().weight(1f).padding(pagePadding(BoardWidth))) {
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
-                    covers((height - 270.dp).coerceIn(96.dp, 320.dp), Modifier)
+                    covers((height - 270.dp).coerceIn(96.dp, 320.dp), Modifier.fadingSides())
                     result(Modifier.padding(top = 14.dp))
                     button(Modifier.padding(top = 12.dp, bottom = subPageBottom() - 12.dp))
                 }

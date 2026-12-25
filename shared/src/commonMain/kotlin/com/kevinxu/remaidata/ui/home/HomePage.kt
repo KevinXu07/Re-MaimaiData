@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,6 +69,7 @@ private const val WEAKEST = 3
 
 /** Side of the jackets of what to play next. */
 private val JacketSize = 148.dp
+private val JacketGap = 14.dp
 
 /**
  * Where the app opens: the player, their scores and what these say, how far they have come, and a few songs. [color]
@@ -247,30 +249,42 @@ private fun Next(charts: List<Suggestion>?, color: Color, sides: PaddingValues) 
             Text("接下来打", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Mai.palette.ink, modifier = Modifier.weight(1f))
             Chevron()
         }
-        LazyRow(
+        val room = pageWidth().coerceAtMost(BoardWidth) - PageMargin * 2 - JacketGap * (GOAL_SIZE - 1)
+        // Where all of them fit they share the width of the panes above, otherwise they scroll.
+        if (room / GOAL_SIZE >= JacketSize * 0.85f) {
+            Row(
+                Modifier.padding(sides).padding(start = PageMargin, end = PageMargin, top = 12.dp).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(JacketGap),
+            ) {
+                repeat(GOAL_SIZE) { index ->
+                    val slot = Modifier.weight(1f)
+                    if (charts == null || index < charts.size) Jacket(charts?.get(index), color, slot) else Spacer(slot)
+                }
+            }
+        } else LazyRow(
             contentPadding = PaddingValues(
                 start = sides.calculateStartPadding(direction) + PageMargin,
                 end = sides.calculateEndPadding(direction) + PageMargin,
             ),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(JacketGap),
             modifier = Modifier.padding(top = 12.dp),
         ) {
             if (charts == null) {
-                items(GOAL_SIZE) { Jacket(null, color) }
+                items(GOAL_SIZE) { Jacket(null, color, Modifier.width(JacketSize)) }
             } else {
-                items(charts, key = { "${it.song.id}-${it.chart.index}" }) { Jacket(it, color) }
+                items(charts, key = { "${it.song.id}-${it.chart.index}" }) { Jacket(it, color, Modifier.width(JacketSize)) }
             }
         }
     }
 }
 
 @Composable
-private fun Jacket(item: Suggestion?, color: Color) {
+private fun Jacket(item: Suggestion?, color: Color, modifier: Modifier) {
     val p = Mai.palette
     val navigator = LocalNavigator.current
     val open = if (item == null) Modifier else Modifier.clickableNoRipple { navigator.push(Route.SongDetail(item.song.id, item.chart.index)) }
-    Column(Modifier.width(JacketSize).then(open)) {
-        Box(Modifier.size(JacketSize).clip(RoundedCornerShape(14.dp)).background(p.ink.copy(alpha = 0.06f))) {
+    Column(modifier.then(open)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(p.ink.copy(alpha = 0.06f))) {
             if (item != null) {
                 SongCover(item.song, Modifier.fillMaxSize(), radius = 14.dp)
                 DifficultyTag(formatDs(item.chart.ds), item.chart.difficulty, Modifier.align(Alignment.BottomStart).padding(8.dp))

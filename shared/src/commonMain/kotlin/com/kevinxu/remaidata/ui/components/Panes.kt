@@ -52,6 +52,14 @@ fun Modifier.fadingTop(): Modifier = graphicsLayer { compositingStrategy = Compo
     drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), endY = end), size = size.copy(height = end), blendMode = BlendMode.DstIn)
 }
 
+/** The same to both sides, for what rolls past in the middle of a page and not from one edge of the screen to the other. */
+fun Modifier.fadingSides(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    val part = 48.dp.toPx() / size.width
+    val fade = Brush.horizontalGradient(0f to Color.Transparent, part to Color.Black, 1f - part to Color.Black, 1f to Color.Transparent)
+    drawRect(fade, blendMode = BlendMode.DstIn)
+}
+
 /** Sheet of glass that is a button as a whole. */
 @Composable
 fun Pane(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
