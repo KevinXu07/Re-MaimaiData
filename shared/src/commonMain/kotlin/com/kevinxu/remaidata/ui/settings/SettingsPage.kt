@@ -43,10 +43,12 @@ import com.kevinxu.remaidata.ui.theme.DarkPalette
 import com.kevinxu.remaidata.ui.theme.LightPalette
 import com.kevinxu.remaidata.ui.theme.Mai
 import com.kevinxu.remaidata.ui.theme.Palette
+import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.todayIn
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 
@@ -262,10 +264,13 @@ internal fun isNewer(remote: String, local: String): Boolean {
     return false
 }
 
-private fun formatTime(epochMillis: Long): String {
-    val t = Instant.fromEpochMilliseconds(epochMillis).toLocalDateTime(TimeZone.currentSystemDefault())
+/** Date and time, or only the time if that was today and [shortToday] is set. */
+internal fun formatTime(epochMillis: Long, shortToday: Boolean = false): String {
+    val zone = TimeZone.currentSystemDefault()
+    val t = Instant.fromEpochMilliseconds(epochMillis).toLocalDateTime(zone)
     fun Int.p() = toString().padStart(2, '0')
-    return "${t.month.ordinal + 1}月${t.day}日 ${t.hour.p()}:${t.minute.p()}"
+    val time = "${t.hour.p()}:${t.minute.p()}"
+    return if (shortToday && t.date == Clock.System.todayIn(zone)) time else "${t.month.ordinal + 1}月${t.day}日 $time"
 }
 
 private fun formatDate(epochMillis: Long): String {

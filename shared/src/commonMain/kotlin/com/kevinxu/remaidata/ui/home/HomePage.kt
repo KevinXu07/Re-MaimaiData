@@ -37,6 +37,8 @@ import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Route
 import com.kevinxu.remaidata.ui.scores.PullToSync
 import com.kevinxu.remaidata.ui.scores.rememberBest50
+import com.kevinxu.remaidata.ui.scores.rememberSyncAction
+import com.kevinxu.remaidata.ui.settings.formatTime
 import com.kevinxu.remaidata.ui.scores.verdict
 import com.kevinxu.remaidata.ui.theme.Mai
 import com.kevinxu.remaidata.ui.tools.ProgressEntry
@@ -44,7 +46,10 @@ import com.kevinxu.remaidata.ui.tools.levelEntries
 import com.kevinxu.remaidata.ui.tools.selectedLevel
 import com.kevinxu.remaidata.ui.tools.selectedVersion
 import com.kevinxu.remaidata.ui.tools.versionEntries
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Refresh
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import kotlin.math.roundToInt
 
@@ -78,10 +83,47 @@ private fun HomeList(signedIn: Boolean, bottomInset: Dp, modifier: Modifier) {
 
     // Not for the list as a whole: strips run from one edge of the screen to the other.
     val sides = pagePadding(BoardWidth)
-    LazyColumn(modifier.overScrollVertical(), contentPadding = PaddingValues(top = 12.dp, bottom = bottomInset + 20.dp)) {
+    LazyColumn(modifier.overScrollVertical(), contentPadding = PaddingValues(bottom = bottomInset + 20.dp)) {
+        item(key = "title") {
+            Row(Modifier.padding(sides).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { PageTitle("主页") }
+                // Its text ends at the margin; what can be tapped goes a little beyond.
+                if (signedIn) SyncNote(Modifier.padding(end = PageMargin - 8.dp, top = 4.dp))
+            }
+        }
         item(key = "board") { Board(signedIn, Modifier.padding(sides).padding(horizontal = PageMargin)) }
         if (latest.isNotEmpty()) item(key = "latest") { Strip("新曲", latest, sides) }
         if (favorites.isNotEmpty()) item(key = "favorites") { Strip("收藏", favorites, sides) }
+    }
+}
+
+/** When the scores were last pulled. Tapping it does so again. */
+@Composable
+private fun SyncNote(modifier: Modifier) {
+    val p = Mai.palette
+    val graph = LocalAppGraph.current
+    val player by graph.player.player.collectAsStateWithLifecycle()
+    val syncing by graph.player.syncing.collectAsStateWithLifecycle()
+    val sync = rememberSyncAction()
+    val syncedAt = player?.data?.syncedAt
+    Row(
+        modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(enabled = !syncing, onClickLabel = "同步成绩", role = Role.Button, onClick = sync)
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val text = when {
+            syncing -> "正在同步"
+            syncedAt != null -> "${formatTime(syncedAt, shortToday = true)} 同步"
+            else -> "同步成绩"
+        }
+        Text(text, fontSize = 13.sp, color = p.sub, maxLines = 1)
+        Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
+            if (syncing) Ring(15.dp) else Icon(MiuixIcons.Refresh, contentDescription = null, modifier = Modifier.size(15.dp), tint = p.sub)
+        }
     }
 }
 
