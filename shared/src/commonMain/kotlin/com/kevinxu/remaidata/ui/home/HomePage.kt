@@ -62,6 +62,7 @@ import kotlin.math.abs
 
 /** How many songs a strip shows; whoever wants more of them has the library for that. */
 private const val STRIP_SIZE = 12
+private const val STRIP_COLUMNS = 6
 
 /** How many patterns stand for what the player is good at, and for what they are not. */
 private const val STRONGEST = 4
@@ -100,7 +101,7 @@ private fun HomeList(signedIn: Boolean, color: Color, bottomInset: Dp, modifier:
     // Its place is kept while the charts are worked out.
     val hasNext = signedIn && best != null && plan?.charts?.isEmpty() != true
 
-    // Not for the list as a whole: strips run from one edge of the screen to the other.
+    // Not for the list as a whole: what scrolls sideways runs from one edge of the screen to the other.
     val sides = pagePadding(BoardWidth)
     val next = @Composable { Next(plan?.charts?.take(GOAL_SIZE), color, sides) }
     val inner = Modifier.padding(sides).padding(horizontal = PageMargin).fillMaxWidth()
@@ -428,33 +429,54 @@ private fun Progress(title: String, entries: List<ProgressEntry>, color: Color, 
     }
 }
 
-/** Songs in a row that scrolls from edge to edge; [sides] is what the page keeps free there. */
+/**
+ * Songs in a row that scrolls from edge to edge; [sides] is what the page keeps free there. Wide pages have the room
+ * to show all of them at once, in line with the panes.
+ */
 @Composable
 private fun Strip(title: String, songs: List<Song>, sides: PaddingValues) {
-    val navigator = LocalNavigator.current
     val direction = LocalLayoutDirection.current
     Column {
         SectionTitle(title, Modifier.padding(sides))
-        LazyRow(
+        if (isWide()) {
+            Column(
+                Modifier.padding(sides).padding(horizontal = PageMargin).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                songs.chunked(STRIP_COLUMNS).forEach { row ->
+                    // The gap of the panes, so that half of the columns are as wide as one of those.
+                    Row(horizontalArrangement = Arrangement.spacedBy(PaneGap)) {
+                        repeat(STRIP_COLUMNS) { index ->
+                            val slot = Modifier.weight(1f)
+                            row.getOrNull(index)?.let { StripSong(it, slot) } ?: Spacer(slot)
+                        }
+                    }
+                }
+            }
+        } else LazyRow(
             contentPadding = PaddingValues(
                 start = sides.calculateStartPadding(direction) + PageMargin,
                 end = sides.calculateEndPadding(direction) + PageMargin,
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(songs, key = { it.id }) { song ->
-                Column(Modifier.width(104.dp).clickableNoRipple { navigator.push(Route.SongDetail(song.id)) }) {
-                    SongCover(song, Modifier.size(104.dp), radius = 8.dp)
-                    Text(
-                        song.title,
-                        fontSize = 13.sp,
-                        color = Mai.palette.ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
-            }
+            items(songs, key = { it.id }) { StripSong(it, Modifier.width(104.dp)) }
         }
+    }
+}
+
+@Composable
+private fun StripSong(song: Song, modifier: Modifier) {
+    val navigator = LocalNavigator.current
+    Column(modifier.clickableNoRipple { navigator.push(Route.SongDetail(song.id)) }) {
+        SongCover(song, Modifier.fillMaxWidth().aspectRatio(1f), radius = 8.dp)
+        Text(
+            song.title,
+            fontSize = 13.sp,
+            color = Mai.palette.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp),
+        )
     }
 }
