@@ -52,8 +52,16 @@ data class Record(
             else -> null
         }
 
+    /**
+     * Stars, 0 to 5, that the game gives for the DX score. [maxDxScore] is three times the notes of the chart.
+     * A score above it belongs to another chart, or to several players in utage, and gets none.
+     */
+    fun dxStars(maxDxScore: Int): Int =
+        if (dxScore in 1..maxDxScore) DX_STAR_PERCENTS.count { dxScore * 100L >= maxDxScore * it.toLong() } else 0
+
     private companion object {
         const val UTAGE_ID_START = 100_000
+        val DX_STAR_PERCENTS = listOf(85, 90, 93, 95, 97)
     }
 }
 

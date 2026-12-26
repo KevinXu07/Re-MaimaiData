@@ -327,6 +327,9 @@ private fun Patterns(patterns: List<Pattern>) {
     }
 }
 
+private val MarkHeight = 40.dp
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OwnRecord(chart: Chart, record: Record?) {
     val p = Mai.palette
@@ -336,17 +339,23 @@ private fun OwnRecord(chart: Chart, record: Record?) {
             Text("未游玩", fontSize = 15.sp, color = p.sub)
             return@Column
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // The marks move below the number where large text leaves no room beside it.
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             Achievement(record.achievements, 34.sp, Modifier.opticalStart(34.sp))
-            Spacer(Modifier.weight(1f))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOfNotNull(record.rank.label, record.comboLabel, record.syncLabel).forEach { Num(it, 18.sp) }
-            }
+            RecordMarks(record, MarkHeight)
         }
         Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        val maxDxScore = chart.notes.total * 3
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             if (!record.isUtage) Text("Rating ${record.rating}", fontSize = 14.sp, color = p.sub)
-            Text("DX 分数 ${record.dxScore} / ${chart.notes.total * 3}", fontSize = 14.sp, color = p.sub)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("DX 分数 ${record.dxScore} / $maxDxScore", fontSize = 14.sp, color = p.sub)
+                DxStars(record.dxStars(maxDxScore), 16.dp)
+            }
         }
     }
 }

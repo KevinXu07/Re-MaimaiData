@@ -28,35 +28,11 @@ import com.kevinxu.remaidata.data.model.Chart
 import com.kevinxu.remaidata.data.model.Difficulty
 import com.kevinxu.remaidata.data.model.GameVersion
 import com.kevinxu.remaidata.data.model.LevelLabels
-import com.kevinxu.remaidata.data.model.Rank
 import com.kevinxu.remaidata.data.model.Record
 import com.kevinxu.remaidata.data.model.Song
 import com.kevinxu.remaidata.data.local.AppSettings
 import com.kevinxu.remaidata.data.repository.PlayerState
 import com.kevinxu.remaidata.data.repository.SongLibrary
-import com.kevinxu.remaidata.resources.Res
-import com.kevinxu.remaidata.resources.combo_ap
-import com.kevinxu.remaidata.resources.combo_app
-import com.kevinxu.remaidata.resources.combo_fc
-import com.kevinxu.remaidata.resources.combo_fcp
-import com.kevinxu.remaidata.resources.combo_fs
-import com.kevinxu.remaidata.resources.combo_fsd
-import com.kevinxu.remaidata.resources.combo_fsdp
-import com.kevinxu.remaidata.resources.combo_fsp
-import com.kevinxu.remaidata.resources.rank_a
-import com.kevinxu.remaidata.resources.rank_aa
-import com.kevinxu.remaidata.resources.rank_aaa
-import com.kevinxu.remaidata.resources.rank_b
-import com.kevinxu.remaidata.resources.rank_bb
-import com.kevinxu.remaidata.resources.rank_bbb
-import com.kevinxu.remaidata.resources.rank_c
-import com.kevinxu.remaidata.resources.rank_d
-import com.kevinxu.remaidata.resources.rank_s
-import com.kevinxu.remaidata.resources.rank_sp
-import com.kevinxu.remaidata.resources.rank_ss
-import com.kevinxu.remaidata.resources.rank_ssp
-import com.kevinxu.remaidata.resources.rank_sss
-import com.kevinxu.remaidata.resources.rank_sssp
 import com.kevinxu.remaidata.ui.components.*
 import com.kevinxu.remaidata.ui.theme.Mai
 import org.jetbrains.compose.resources.DrawableResource
@@ -76,39 +52,10 @@ enum class ProgressMark(val label: String, internal val scale: Float) {
 
     /** Null when there is nothing to stamp: no record, or a record without this achievement. */
     internal fun iconOf(record: Record?): DrawableResource? = when (this) {
-        Grade -> record?.rank?.let(::rankIcon)
-        Combo -> when (record?.fc) {
-            "fc" -> Res.drawable.combo_fc
-            "fcp" -> Res.drawable.combo_fcp
-            "ap" -> Res.drawable.combo_ap
-            "app" -> Res.drawable.combo_app
-            else -> null
-        }
-        Sync -> when (record?.fs) {
-            "fs" -> Res.drawable.combo_fs
-            "fsp" -> Res.drawable.combo_fsp
-            "fsd" -> Res.drawable.combo_fsd
-            "fsdp" -> Res.drawable.combo_fsdp
-            else -> null
-        }
+        Grade -> record?.rank?.icon
+        Combo -> record?.comboIcon
+        Sync -> record?.syncIcon
     }
-}
-
-private fun rankIcon(rank: Rank): DrawableResource = when (rank) {
-    Rank.SSSP -> Res.drawable.rank_sssp
-    Rank.SSS -> Res.drawable.rank_sss
-    Rank.SSP -> Res.drawable.rank_ssp
-    Rank.SS -> Res.drawable.rank_ss
-    Rank.SP -> Res.drawable.rank_sp
-    Rank.S -> Res.drawable.rank_s
-    Rank.AAA -> Res.drawable.rank_aaa
-    Rank.AA -> Res.drawable.rank_aa
-    Rank.A -> Res.drawable.rank_a
-    Rank.BBB -> Res.drawable.rank_bbb
-    Rank.BB -> Res.drawable.rank_bb
-    Rank.B -> Res.drawable.rank_b
-    Rank.C -> Res.drawable.rank_c
-    Rank.D -> Res.drawable.rank_d
 }
 
 /** Version shown on the version progress page: the last one picked, or the newest with songs. */
