@@ -60,6 +60,24 @@ import top.yukonga.miuix.kmp.icon.extended.FavoritesFill
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import kotlin.math.abs
 
+/** Sheet of glass with a heading. */
+@Composable
+private fun Section(title: String, trailing: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    Block(Modifier.padding(top = PaneGap)) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+            Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Mai.palette.sub, modifier = Modifier.weight(1f))
+                if (trailing != null) Num(trailing, 14.sp, color = Mai.palette.sub)
+            }
+            content()
+        }
+    }
+}
+
+/** What is left empty of a bar: the fill of other pages is hard to see on glass. */
+@Composable
+private fun emptyBar(): Color = Mai.palette.ink.copy(alpha = 0.1f)
+
 /** [initialChart] is the chart index to open with; null picks the hardest one up to Master. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -93,9 +111,10 @@ fun SongDetailScreen(songId: Int, initialChart: Int?) {
     val favorite: @Composable RowScope.() -> Unit = {
         FavoriteButton(songId in settings.favorites) { graph.settings.toggleFavorite(songId) }
     }
+    val light = jacketLight(song)
     val chartItems: LazyListScope.() -> Unit = {
         stickyHeader(key = "tabs") {
-            Box(Modifier.background(Mai.palette.page).padding(vertical = 8.dp)) {
+            Box(Modifier.pageBackground().padding(vertical = 8.dp)) {
                 DifficultyTabs(tabs, song.charts.indexOf(chart), onSelect = { selected = it })
             }
         }
@@ -103,27 +122,29 @@ fun SongDetailScreen(songId: Int, initialChart: Int?) {
         if (patterns.isNotEmpty()) item(key = "patterns") { Patterns(patterns) }
         if (player != null) item(key = "record") { OwnRecord(chart, record) }
         item(key = "notes") { NoteCounts(song, chart) }
-        if (!chart.isUtage) item(key = "table") { RatingTable(song, chart, best) }
+        if (!chart.isUtage) item(key = "table") { RatingTable(song, chart, best, light.color) }
         if (stat?.cnt != null) item(key = "stats") { Statistics(chart, stat, record) }
     }
 
-    if (isWide()) {
-        SideBySide(song, favorite, chartItems)
-        return
-    }
-    val listState = rememberLazyListState()
-    SubPage(
-        title = song.title,
-        titleAlpha = {
-            if (listState.firstVisibleItemIndex > 0) 1f else ((listState.firstVisibleItemScrollOffset - 120) / 160f).coerceIn(0f, 1f)
-        },
-        listState = listState,
-        actions = favorite,
-    ) {
-        item(key = "header") { Header(song) }
-        chartItems()
-        // Last, because popular songs have dozens of aliases.
-        if (song.aliases.isNotEmpty()) item(key = "aliases") { Aliases(song.aliases) }
+    LitPage(light) {
+        if (isWide()) {
+            SideBySide(song, favorite, chartItems)
+        } else {
+            val listState = rememberLazyListState()
+            SubPage(
+                title = song.title,
+                titleAlpha = {
+                    if (listState.firstVisibleItemIndex > 0) 1f else ((listState.firstVisibleItemScrollOffset - 120) / 160f).coerceIn(0f, 1f)
+                },
+                listState = listState,
+                actions = favorite,
+            ) {
+                item(key = "header") { Header(song) }
+                chartItems()
+                // Last, because popular songs have dozens of aliases.
+                if (song.aliases.isNotEmpty()) item(key = "aliases") { Aliases(song.aliases) }
+            }
+        }
     }
 }
 
@@ -327,17 +348,16 @@ private fun Patterns(patterns: List<Pattern>) {
     }
 }
 
-private val MarkHeight = 40.dp
+private val MarkHeight = 36.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OwnRecord(chart: Chart, record: Record?) {
     val p = Mai.palette
-    SectionTitle("我的成绩")
-    Column(Modifier.fillMaxWidth().padding(horizontal = PageMargin)) {
+    Section("我的成绩") {
         if (record == null) {
             Text("未游玩", fontSize = 15.sp, color = p.sub)
-            return@Column
+            return@Section
         }
         // The marks move below the number where large text leaves no room beside it.
         FlowRow(
@@ -372,13 +392,14 @@ private fun NoteCounts(song: Song, chart: Chart) {
     }
     val max = parts.maxOf { it.second }.coerceAtLeast(1)
     val tone = Mai.tone(chart.difficulty)
-    SectionTitle("物量", trailing = "${n.total}")
-    Row(Modifier.fillMaxWidth().padding(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        parts.forEach { (label, count) ->
-            Column(Modifier.weight(1f)) {
-                RollingNum("$count", 20.sp)
-                Text(label, fontSize = 11.sp, color = Mai.palette.sub, modifier = Modifier.padding(top = 2.dp, bottom = 7.dp))
-                Gauge(count / max.toFloat(), tone.block)
+    Section("物量", trailing = "${n.total}") {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            parts.forEach { (label, count) ->
+                Column(Modifier.weight(1f)) {
+                    RollingNum("$count", 20.sp)
+                    Text(label, fontSize = 11.sp, color = Mai.palette.sub, modifier = Modifier.padding(top = 2.dp, bottom = 7.dp))
+                    Gauge(count / max.toFloat(), tone.block, track = emptyBar())
+                }
             }
         }
     }
@@ -386,17 +407,16 @@ private fun NoteCounts(song: Song, chart: Chart) {
 
 /** Achievement thresholds with the chart's rating at each, and what reaching it adds to the player's total. */
 @Composable
-private fun RatingTable(song: Song, chart: Chart, best: Best50?) {
+private fun RatingTable(song: Song, chart: Chart, best: Best50?, color: Color) {
     val p = Mai.palette
-    SectionTitle("达成率与 Rating")
-    Column(Modifier.fillMaxWidth().padding(horizontal = PageMargin)) {
+    Section("达成率与 Rating") {
         listOf(Rank.SSSP, Rank.SSS, Rank.SSP, Rank.SS, Rank.SP, Rank.S).forEach { rank ->
             val rating = Rating.single(chart.ds, rank.minAchievement)
             val gain = best?.gain(song.id, chart.index, song.isNew, rating) ?: 0
             Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
                 Num(rank.label, 16.sp, Modifier.width(64.dp))
                 Num(formatDecimal(rank.minAchievement, 1) + " %", 15.sp, Modifier.weight(1f), color = p.sub)
-                if (gain > 0) Text("总分 +$gain", fontSize = 13.sp, color = p.sub, modifier = Modifier.padding(end = 16.dp))
+                if (gain > 0) Text("总分 +$gain", fontSize = 13.sp, color = color, modifier = Modifier.padding(end = 16.dp))
                 RollingNum("$rating", 18.sp)
             }
         }
@@ -406,8 +426,7 @@ private fun RatingTable(song: Song, chart: Chart, best: Best50?) {
 @Composable
 private fun Statistics(chart: Chart, stat: ChartStat, record: Record?) {
     val p = Mai.palette
-    SectionTitle("水鱼统计")
-    Column(Modifier.fillMaxWidth().padding(horizontal = PageMargin)) {
+    Section("水鱼统计") {
         Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             Figure("游玩人数", stat.cnt?.toInt()?.toString() ?: "-")
             Figure("平均达成率", stat.avg?.let { formatDecimal(it, 2) + " %" } ?: "-")
@@ -418,15 +437,8 @@ private fun Statistics(chart: Chart, stat: ChartStat, record: Record?) {
             Spacer(Modifier.height(20.dp))
             RankHistogram(dist, record?.rank, Mai.tone(chart.difficulty).block)
         }
-    }
-    val share = record?.let { stat.shareBelow(it.achievements) }
-    if (share != null) {
-        Text(
-            "你高于 ${formatDecimal(share * 100, 0)}% 的玩家",
-            fontSize = 13.sp,
-            color = p.sub,
-            modifier = Modifier.padding(horizontal = PageMargin).padding(top = 10.dp),
-        )
+        val share = record?.let { stat.shareBelow(it.achievements) }
+        if (share != null) Text("你高于 ${formatDecimal(share * 100, 0)}% 的玩家", fontSize = 13.sp, color = p.sub, modifier = Modifier.padding(top = 10.dp))
     }
 }
 
@@ -449,7 +461,7 @@ private fun RankHistogram(dist: List<Double>, own: Rank?, highlight: Color) {
                         .fillMaxWidth()
                         .height((64 * height).dp.coerceAtLeast(2.dp))
                         .clip(RoundedCornerShape(2.dp))
-                        .background(if (mine) highlight else p.fill),
+                        .background(if (mine) highlight else emptyBar()),
                 )
                 Text(rank.label, fontSize = 10.sp, color = if (mine) p.ink else p.sub, maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
             }
@@ -461,18 +473,16 @@ private fun RankHistogram(dist: List<Double>, own: Rank?, highlight: Color) {
 @Composable
 private fun Aliases(aliases: List<String>) {
     val copy = rememberCopy()
-    SectionTitle("别名")
-    FlowRow(
-        Modifier.fillMaxWidth().padding(horizontal = PageMargin),
-        horizontalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        aliases.forEach { alias ->
-            Text(
-                alias,
-                fontSize = 15.sp,
-                color = Mai.palette.ink,
-                modifier = Modifier.clickableNoRipple { copy(alias) }.padding(vertical = 6.dp),
-            )
+    Section("别名") {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            aliases.forEach { alias ->
+                Text(
+                    alias,
+                    fontSize = 15.sp,
+                    color = Mai.palette.ink,
+                    modifier = Modifier.clickableNoRipple { copy(alias) }.padding(vertical = 6.dp),
+                )
+            }
         }
     }
 }

@@ -1,4 +1,4 @@
-package com.kevinxu.remaidata.ui.home
+package com.kevinxu.remaidata.ui.components
 
 import androidx.compose.ui.graphics.Color
 import com.kevinxu.remaidata.ui.theme.DarkPalette
@@ -6,9 +6,9 @@ import com.kevinxu.remaidata.ui.theme.LightPalette
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-class BoardLightTest {
+class LightTest {
     @Test
-    fun anyColourOfABoardCanBeReadOnEitherPage() {
+    fun anyColourOfAPictureCanBeReadOnEitherPage() {
         val colors = (0 until 360 step 15).flatMap { hue -> listOf(0f, 0.4f, 1f).flatMap { s -> listOf(0f, 0.5f, 1f).map { Color.hsl(hue.toFloat(), s, it) } } }
         for (color in colors) {
             assertTrue(contrast(color.readableOn(LightPalette.page), LightPalette.page) >= 3.2f, "$color on the light page")

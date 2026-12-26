@@ -14,7 +14,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kevinxu.remaidata.LocalAppGraph
-import com.kevinxu.remaidata.ui.home.Glow
+import com.kevinxu.remaidata.ui.components.Glow
 import com.kevinxu.remaidata.ui.home.HomePage
 import com.kevinxu.remaidata.ui.home.boardLight
 import com.kevinxu.remaidata.ui.settings.DataUpdateDialog

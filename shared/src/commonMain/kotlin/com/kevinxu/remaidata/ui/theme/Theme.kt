@@ -25,8 +25,8 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
 
 /**
  * The interface itself is black, white and gray. Color is reserved for data: a [Tone] always means a
- * difficulty. Only what lies behind the main pages has another one, taken from the board the player has chosen;
- * see [OnGlow].
+ * difficulty. Only what lies behind some pages has others: those of the board the player has chosen on the main
+ * pages, those of the jacket on the page of a song. See [OnGlow].
  */
 @Immutable
 data class Palette(
