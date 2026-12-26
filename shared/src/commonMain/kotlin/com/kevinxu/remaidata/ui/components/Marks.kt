@@ -11,6 +11,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -125,6 +126,24 @@ private fun starsIcon(stars: Int): DrawableResource = when (stars) {
 private fun AnimatedContentTransitionScope<*>.stamped(): ContentTransform =
     (fadeIn(tween(200)) + scaleIn(tween(240), initialScale = 1.35f)) togetherWith fadeOut(tween(120)) using SizeTransform(clip = false)
 
+/** The rank alone, as wide as its letters. */
+@Composable
+fun RankMark(rank: Rank, height: Dp) {
+    Image(
+        painterResource(rank.icon),
+        contentDescription = rank.label,
+        modifier = Modifier.size(height * rank.iconRatio, height),
+        contentScale = ContentScale.Crop,
+    )
+}
+
+/** The full combo or all perfect badge alone. Without one its place stays empty, for lists that show them in a column. */
+@Composable
+fun ComboMark(record: Record, size: Dp) {
+    val icon = record.comboIcon
+    if (icon == null) Spacer(Modifier.size(size)) else Image(painterResource(icon), contentDescription = record.comboLabel, modifier = Modifier.size(size))
+}
+
 /** Rank, combo and sync of a record as the game shows them. Another record stamps its own over them. */
 @Composable
 fun RecordMarks(record: Record, height: Dp, modifier: Modifier = Modifier) {
@@ -142,12 +161,7 @@ fun RecordMarks(record: Record, height: Dp, modifier: Modifier = Modifier) {
             },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(
-                painterResource(shown.rank.icon),
-                contentDescription = null,
-                modifier = Modifier.size(height * shown.rank.iconRatio, height),
-                contentScale = ContentScale.Crop,
-            )
+            RankMark(shown.rank, height)
             // The badges have an empty rim. Moved by its width, the last one ends where the row does.
             listOfNotNull(shown.comboIcon, shown.syncIcon).forEach { badge ->
                 Image(painterResource(badge), contentDescription = null, modifier = Modifier.offset(x = height * 0.08f).size(height))

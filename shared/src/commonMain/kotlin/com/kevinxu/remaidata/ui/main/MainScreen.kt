@@ -46,6 +46,7 @@ fun MainScreen() {
     val tabs = rememberTabState(pagerState)
     val browser = remember { SongBrowserState() }
     val pendingUpdate by graph.pendingDataUpdate.collectAsStateWithLifecycle()
+    val player by graph.player.player.collectAsStateWithLifecycle()
     // Also when it stops: a touch can hold it up on its way to the selected page.
     LaunchedEffect(pagerState.currentPage, pagerState.isScrollInProgress) { tabs.sync() }
 
@@ -105,6 +106,7 @@ fun MainScreen() {
         FilterSheet(
             show = browser.showFilter,
             filter = browser.filter,
+            hasScores = player != null,
             onChange = { transform -> browser.filter = transform(browser.filter) },
             onDismiss = { browser.showFilter = false },
         )

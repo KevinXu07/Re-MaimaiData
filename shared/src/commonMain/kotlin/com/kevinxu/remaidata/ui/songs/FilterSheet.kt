@@ -33,6 +33,8 @@ import kotlin.math.roundToInt
 fun FilterSheet(
     show: Boolean,
     filter: SongFilter,
+    /** Whether there are scores to filter and sort by. */
+    hasScores: Boolean,
     onChange: ((SongFilter) -> SongFilter) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -41,7 +43,7 @@ fun FilterSheet(
             Column(Modifier.weight(1f, fill = false).heightIn(max = 540.dp).verticalScroll(rememberScrollState())) {
                 Label("排序", top = 0.dp)
                 ChoiceFlow {
-                    SortMode.entries.forEach { mode ->
+                    SortMode.entries.filter { hasScores || !it.byScore }.forEach { mode ->
                         Choice(mode.label, filter.sort == mode, { onChange { it.copy(sort = mode) } })
                     }
                 }
@@ -58,6 +60,15 @@ fun FilterSheet(
                     bounds = SongFilter.DS_MIN..SongFilter.DS_MAX,
                     label = "定数",
                 )
+
+                if (hasScores) {
+                    Label("我的成绩", top = 14.dp)
+                    ChoiceFlow(Modifier.padding(bottom = 10.dp)) {
+                        ToDo.entries.forEach { toDo ->
+                            Choice(toDo.label, toDo in filter.toDo, { onChange { it.copy(toDo = it.toDo.toggle(toDo)) } })
+                        }
+                    }
+                }
 
                 Row(
                     Modifier.fillMaxWidth().padding(top = 4.dp)
