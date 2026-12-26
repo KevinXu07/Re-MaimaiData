@@ -8,49 +8,48 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kevinxu.remaidata.LocalAppGraph
 import com.kevinxu.remaidata.data.model.Analysis
-import com.kevinxu.remaidata.data.model.LevelForm
 import com.kevinxu.remaidata.data.model.PatternForm
-import com.kevinxu.remaidata.data.model.Standing
 import com.kevinxu.remaidata.data.model.Strengths
 import com.kevinxu.remaidata.ui.components.*
+import com.kevinxu.remaidata.ui.home.boardLight
 import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Route
 import com.kevinxu.remaidata.ui.theme.Mai
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.utils.overScrollVertical
 import kotlin.math.abs
-import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /** How many patterns are shown from either end before asking for all. */
 private const val ENDS = 3
+
+/** The columns of the levels, the numbers above them, and the line across. */
+private val ColumnWidth = 16.dp
+private val ColumnHeight = 116.dp
+private val NumberHeight = 26.dp
+private val LineWidth = 1.5.dp
 
 @Composable
 fun StrengthsScreen() {
     val navigator = LocalNavigator.current
     val analysis by LocalAppGraph.current.analysis.collectAsStateWithLifecycle()
     val wide = isWide()
+    val color = boardLight().color
     StandingList("弱点分析") { line ->
         val strengths = when (val result = analysis) {
             null -> return@StandingList
@@ -64,25 +63,25 @@ fun StrengthsScreen() {
             is Analysis.Done -> result.strengths
         }
         val patterns = @Composable {
-            if (strengths.patterns.isNotEmpty()) PatternBars(strengths, top = if (wide) 8.dp else 28.dp) { navigator.push(Route.Pattern(it.pattern.id)) }
+            if (strengths.patterns.isNotEmpty()) PatternBars(strengths, color, top = if (wide) 8.dp else 28.dp) { navigator.push(Route.Pattern(it.pattern.id)) }
         }
         if (wide) {
             line("summary") {
                 Row {
                     Column(Modifier.weight(1f)) {
                         Usual(strengths)
-                        Levels(strengths.levels)
+                        Levels(strengths, color)
                     }
                     Column(Modifier.weight(1f)) { patterns() }
                 }
             }
         } else {
             line("usual") { Usual(strengths) }
-            line("levels") { Levels(strengths.levels) }
+            line("levels") { Levels(strengths, color) }
             line("patterns") { patterns() }
         }
         line("title") { SectionTitle("没打出水平的谱面", trailing = "${strengths.short.size}") }
-        standings(strengths.short, line) { "每张谱都打到了平时的水平。" }
+        shortGroups(strengths, line)
     }
 }
 
@@ -94,6 +93,7 @@ fun PatternScreen(id: Int) {
     val analysis by graph.analysis.collectAsStateWithLifecycle()
     val strengths = (analysis as? Analysis.Done)?.strengths
     val pattern = all?.patterns?.firstOrNull { it.id == id }
+    val color = boardLight().color
     StandingList(pattern?.name.orEmpty()) { line ->
         if (pattern == null || strengths == null) return@StandingList
         val form = strengths.patterns.firstOrNull { it.pattern.id == id }
@@ -111,38 +111,7 @@ fun PatternScreen(id: Int) {
         }
         val short = strengths.short.filter { id in it.patterns.orEmpty() }
         line("title") { SectionTitle("没打出水平的谱面", trailing = "${short.size}") }
-        standings(short, line) { "这种配置的谱面，都打到了平时的水平。" }
-    }
-}
-
-private typealias Line = (key: String, content: @Composable () -> Unit) -> Unit
-
-/** Page of [StandingRow]s, in as many columns as fit, with full-width lines in between. */
-@Composable
-private fun StandingList(title: String, content: LazyGridScope.(line: Line) -> Unit) {
-    SubPageFrame(title) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(rowColumns()),
-            modifier = Modifier.fillMaxWidth().weight(1f).overScrollVertical(),
-            contentPadding = pagePadding(bottom = subPageBottom()),
-        ) {
-            content { key, line -> item(key, span = { GridItemSpan(maxLineSpan) }) { line() } }
-        }
-    }
-}
-
-private fun LazyGridScope.standings(short: List<Standing>, line: Line, none: () -> String) {
-    line("basis") {
-        Text(
-            if (short.isEmpty()) none() else "右边是你超过的玩家。箭头后面，是平时的水平对应的达成率",
-            fontSize = 13.sp,
-            color = Mai.palette.sub,
-            modifier = Modifier.padding(horizontal = PageMargin).padding(bottom = 6.dp),
-        )
-    }
-    items(short, key = { "${it.song.id}-${it.chart.index}" }, contentType = { "chart" }) { standing ->
-        val navigator = LocalNavigator.current
-        StandingRow(standing) { navigator.push(Route.SongDetail(standing.song.id, standing.chart.index)) }
+        if (short.isEmpty()) line("none") { ShortNote("这种配置的谱面，都打到了平时的水平。") } else shortRows(short, line, color)
     }
 }
 
@@ -173,28 +142,52 @@ private fun verdict(strengths: Strengths): String {
     }
 }
 
-/** Share of players beaten at each level. */
+/** Share of players beaten at each level, as columns against the line of the usual share. */
 @Composable
-private fun Levels(levels: List<LevelForm>) {
+private fun Levels(strengths: Strengths, color: Color) {
+    val levels = strengths.levels
     if (levels.size < 2) return
     val p = Mai.palette
-    val grown = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { grown.animateTo(1f, tween(600, easing = FastOutSlowInEasing)) }
-    Column {
+    val usual = strengths.usual
+    // The tallest one takes the whole height; all of them start at zero.
+    val most = maxOf(usual, levels.maxOf { it.share })
+    val grown by grownTo(1f, 800)
+    Column(Modifier.fillMaxWidth()) {
         SectionTitle("各等级")
-        Row(Modifier.fillMaxWidth().padding(horizontal = PageMargin), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            levels.forEach { level ->
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Num(percent(level.share), 14.sp)
-                    // The whole height stands for all players.
-                    Box(
-                        Modifier.padding(top = 6.dp, bottom = 6.dp).fillMaxWidth().height(64.dp).clip(RoundedCornerShape(4.dp)).background(p.fill),
-                        contentAlignment = Alignment.BottomCenter,
+        Row(Modifier.padding(horizontal = PageMargin), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(width = 14.dp, height = LineWidth).background(p.ink))
+            Text("你平时的 ${percent(usual)}", fontSize = 13.sp, color = p.sub, modifier = Modifier.padding(start = 8.dp))
+        }
+        Box(Modifier.padding(horizontal = PageMargin).padding(top = 16.dp)) {
+            Row {
+                levels.forEach { level ->
+                    // As shown: a column does not end below the line under the same number.
+                    val reached = percentPoints(level.share) >= percentPoints(usual)
+                    Column(
+                        Modifier.weight(1f).semantics(mergeDescendants = true) { stateDescription = if (reached) "达到平时" else "不到平时" },
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Box(Modifier.fillMaxWidth().fillMaxHeight(level.share.toFloat() * grown.value).background(p.faint))
+                        // In a row of their own, where neither the columns nor the line get in their way.
+                        Num(percent(level.share), 14.sp, Modifier.height(NumberHeight))
+                        Canvas(Modifier.width(ColumnWidth).height(ColumnHeight)) {
+                            val height = size.height * (level.share / most).toFloat() * grown
+                            drawRoundRect(
+                                color.copy(alpha = if (reached) 1f else 0.4f),
+                                Offset(0f, size.height - height),
+                                Size(size.width, height),
+                                CornerRadius(7.dp.toPx()),
+                            )
+                        }
+                        Num(level.level, 13.sp, Modifier.padding(top = 8.dp), color = p.sub)
                     }
-                    Num(level.level, 13.sp, color = p.sub)
                 }
+            }
+            Canvas(Modifier.padding(top = NumberHeight).fillMaxWidth().height(ColumnHeight)) {
+                val thick = LineWidth.toPx()
+                val middle = size.height * (1 - usual / most).toFloat()
+                // Cuts through the columns.
+                drawRect(p.page, Offset(0f, middle - thick * 1.75f), Size(size.width, thick * 3.5f))
+                drawRect(p.ink, Offset(0f, middle - thick / 2), Size(size.width, thick))
             }
         }
     }
@@ -202,7 +195,7 @@ private fun Levels(levels: List<LevelForm>) {
 
 /** Patterns as bars that point away from the usual share, to the left where the player does worse. */
 @Composable
-private fun PatternBars(strengths: Strengths, top: Dp, onClick: (PatternForm) -> Unit) {
+private fun PatternBars(strengths: Strengths, color: Color, top: Dp, onClick: (PatternForm) -> Unit) {
     val all = strengths.patterns
     var expanded by rememberSaveable { mutableStateOf(all.size <= ENDS * 2 + 1) }
     val shown = if (expanded) all else all.take(ENDS) + all.takeLast(ENDS)
@@ -211,13 +204,13 @@ private fun PatternBars(strengths: Strengths, top: Dp, onClick: (PatternForm) ->
     Column(Modifier.animateContentSize(tween(260, easing = FastOutSlowInEasing))) {
         SectionTitle("各种配置", top = top)
         Text(
-            "中线是你平时的 ${percent(strengths.usual)}，淡色的差别不算明显",
+            "中线是你平时的 ${percent(strengths.usual)}，灰色的差别不算明显",
             fontSize = 13.sp,
             color = Mai.palette.sub,
             modifier = Modifier.padding(horizontal = PageMargin).padding(bottom = 6.dp),
         )
         shown.forEach { form ->
-            key(form.pattern.id) { PatternBar(form, ((form.share - strengths.usual) / reach).toFloat()) { onClick(form) } }
+            key(form.pattern.id) { PatternBar(form, color, ((form.share - strengths.usual) / reach).toFloat()) { onClick(form) } }
         }
         if (!expanded) TextAction("看全部 ${all.size} 种", { expanded = true }, Modifier.padding(horizontal = PageMargin), Mai.palette.sub)
     }
@@ -225,7 +218,7 @@ private fun PatternBars(strengths: Strengths, top: Dp, onClick: (PatternForm) ->
 
 /** [lean] is where the bar ends, from -1 on the left to 1 on the right. */
 @Composable
-private fun PatternBar(form: PatternForm, lean: Float, onClick: () -> Unit) {
+private fun PatternBar(form: PatternForm, color: Color, lean: Float, onClick: () -> Unit) {
     val p = Mai.palette
     val grown = remember { Animatable(0f) }
     LaunchedEffect(Unit) { grown.animateTo(1f, tween(600, easing = FastOutSlowInEasing)) }
@@ -239,7 +232,7 @@ private fun PatternBar(form: PatternForm, lean: Float, onClick: () -> Unit) {
             val length = middle * abs(lean) * grown.value
             drawRoundRect(p.fill, cornerRadius = CornerRadius(size.height / 2))
             drawRoundRect(
-                if (form.isClear) p.ink else p.faint,
+                if (form.isClear) color else p.faint,
                 Offset(if (lean < 0) middle - length else middle, 0f),
                 Size(length, size.height),
                 CornerRadius(2.dp.toPx()),
@@ -255,36 +248,6 @@ private fun PatternBar(form: PatternForm, lean: Float, onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun StandingRow(standing: Standing, onClick: () -> Unit) {
-    val p = Mai.palette
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = PageMargin, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SongCover(standing.song, Modifier.size(52.dp))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Row { FlexText(standing.song.title, 15.sp, p.ink, FontWeight.SemiBold) }
-            Spacer(Modifier.height(5.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                DifficultyTag(formatDs(standing.chart.ds), standing.chart.difficulty)
-                Num(formatDecimal(standing.record.achievements, 2), 15.sp)
-                Text("→", fontSize = 13.sp, color = p.sub)
-                // Rounded down, so that it does not name a rank that is out of reach.
-                Num(formatDecimal(floor(standing.reachable * 10) / 10, 1) + " %", 15.sp)
-            }
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(horizontalAlignment = Alignment.End) {
-            Num(percent(standing.share), 20.sp)
-            Spacer(Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("平时 ", fontSize = 11.sp, color = p.sub)
-                Num(percent(standing.usual), 12.sp, color = p.sub)
-            }
-        }
-    }
-}
+private fun percentPoints(share: Double): Int = (share * 100).roundToInt()
 
-private fun percent(share: Double): String = formatDecimal(share * 100, 0) + " %"
+private fun percent(share: Double): String = "${percentPoints(share)} %"

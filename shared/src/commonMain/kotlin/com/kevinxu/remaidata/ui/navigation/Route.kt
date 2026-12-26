@@ -1,6 +1,7 @@
 package com.kevinxu.remaidata.ui.navigation
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.kevinxu.remaidata.data.model.Shortfall
 import kotlinx.serialization.Serializable
 import top.yukonga.miuix.kmp.nav.core.NavBackStack
 import top.yukonga.miuix.kmp.nav.core.NavKey
@@ -15,6 +16,7 @@ sealed interface Route : NavKey {
     @Serializable data object Suggestions : Route
     @Serializable data object Strengths : Route
     @Serializable data class Pattern(val id: Int) : Route
+    @Serializable data class Short(val by: Shortfall) : Route
     @Serializable data object Best50Picture : Route
     @Serializable data object RatingCalculator : Route
     @Serializable data object FinaleConverter : Route

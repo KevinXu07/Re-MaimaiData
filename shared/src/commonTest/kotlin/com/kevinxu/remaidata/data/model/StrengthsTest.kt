@@ -49,6 +49,28 @@ class StrengthsTest {
     }
 
     @Test
+    fun putsWhatLacksTheLeastFirst() {
+        val strengths = assertNotNull(analyze(60) { if (it == 7) 0.1 else if (it == 9) 0.4 else 0.6 })
+
+        assertEquals(listOf(9, 7), strengths.short.map { it.song.id })
+        assertEquals(strengths.short, Shortfall.entries.flatMap { strengths.shortBy[it].orEmpty() })
+        for (standing in strengths.short) {
+            // To be reached with what the player usually does.
+            assertTrue(standing.goal > standing.record.achievements && standing.goal <= standing.reachable)
+            assertEquals(standing.goal, standing.record.achievements + standing.missing, 1e-9)
+        }
+    }
+
+    @Test
+    fun sortsShortfallsByHowMuchIsMissing() {
+        assertEquals(Shortfall.Slight, Shortfall.of(0.49))
+        assertEquals(Shortfall.Moderate, Shortfall.of(0.5))
+        assertEquals(Shortfall.Moderate, Shortfall.of(1.99))
+        assertEquals(Shortfall.Large, Shortfall.of(2.0))
+        assertEquals(Shortfall.Large, Shortfall.of(60.0))
+    }
+
+    @Test
     fun namesThePatternThePlayerIsWorseAt() {
         val strengths = assertNotNull(analyze(300, tags = { listOfNotNull(1.takeIf { _ -> it % 2 == 0 }, 2.takeIf { _ -> it % 3 == 0 }) }) {
             (if (it % 2 == 0) 0.45 else 0.65) + noise(it)

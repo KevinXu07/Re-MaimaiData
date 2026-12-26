@@ -40,6 +40,7 @@ import com.kevinxu.remaidata.ui.scores.Best50PictureScreen
 import com.kevinxu.remaidata.ui.scores.LoginScreen
 import com.kevinxu.remaidata.ui.scores.PatternScreen
 import com.kevinxu.remaidata.ui.scores.ScoresScreen
+import com.kevinxu.remaidata.ui.scores.ShortScreen
 import com.kevinxu.remaidata.ui.scores.StrengthsScreen
 import com.kevinxu.remaidata.ui.scores.SuggestionsScreen
 import com.kevinxu.remaidata.ui.settings.AboutScreen
@@ -145,6 +146,7 @@ private fun AppNavHost() {
             entry<Route.Suggestions>(swipeDismiss = swipeBack) { SuggestionsScreen() }
             entry<Route.Strengths>(swipeDismiss = swipeBack) { StrengthsScreen() }
             entry<Route.Pattern>(swipeDismiss = swipeBack) { PatternScreen(it.id) }
+            entry<Route.Short>(swipeDismiss = swipeBack) { ShortScreen(it.by) }
             entry<Route.RatingCalculator>(swipeDismiss = swipeBack) { RatingCalculatorScreen() }
             entry<Route.FinaleConverter>(swipeDismiss = swipeBack) { FinaleConverterScreen() }
             entry<Route.VersionProgress>(swipeDismiss = swipeBack) { VersionProgressScreen() }

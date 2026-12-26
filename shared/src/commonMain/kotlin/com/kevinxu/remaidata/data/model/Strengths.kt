@@ -3,6 +3,7 @@ package com.kevinxu.remaidata.data.model
 import androidx.compose.runtime.Immutable
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -27,9 +28,24 @@ data class Standing(
 
     val isShort: Boolean get() = gap <= SHORT && reachable > record.achievements
 
+    /** What to aim for: [reachable] rounded down, so that it does not name a rank that is out of reach. */
+    val goal: Double = (floor(reachable * 10) / 10).takeIf { it > record.achievements } ?: reachable
+
+    /** What the score lacks of [goal]. */
+    val missing: Double get() = goal - record.achievements
+
     private companion object {
         /** About twelve in a hundred players. Closer than that is the same level. */
         const val SHORT = -0.3
+    }
+}
+
+/** How much is [missing][Standing.missing]: what one good run makes up for, what takes a few, and what takes practice. */
+enum class Shortfall(private val below: Double) {
+    Slight(0.5), Moderate(2.0), Large(Double.POSITIVE_INFINITY);
+
+    companion object {
+        fun of(missing: Double): Shortfall = entries.first { missing < it.below }
     }
 }
 
@@ -60,7 +76,10 @@ data class Strengths(
     /** Every score that was looked at, those furthest below the usual first. */
     val standings: List<Standing>,
 ) {
-    val short: List<Standing> = standings.filter { it.isShort }
+    /** Scores below the usual, those that lack the least first. */
+    val short: List<Standing> = standings.filter { it.isShort }.sortedBy { it.missing }
+
+    val shortBy: Map<Shortfall, List<Standing>> = short.groupBy { Shortfall.of(it.missing) }
 
     companion object {
         /** Fewer scores than this say nothing about what is usual. */
