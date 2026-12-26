@@ -163,5 +163,9 @@ private class TabState(val pagerState: PagerState, private val scope: CoroutineS
 @Composable
 private fun rememberTabState(pagerState: PagerState): TabState {
     val scope = rememberCoroutineScope()
-    return remember(pagerState) { TabState(pagerState, scope) }
+    return remember(pagerState) {
+        // It was between two pages if another screen came up on the way from one to the other.
+        pagerState.requestScrollToPage(pagerState.currentPage)
+        TabState(pagerState, scope)
+    }
 }

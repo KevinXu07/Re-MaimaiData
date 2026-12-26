@@ -41,6 +41,7 @@ import com.kevinxu.remaidata.data.model.Plan
 import com.kevinxu.remaidata.data.model.Song
 import com.kevinxu.remaidata.data.model.Suggestion
 import com.kevinxu.remaidata.ui.components.*
+import com.kevinxu.remaidata.ui.components.ownSwipes
 import com.kevinxu.remaidata.ui.navigation.LocalNavigator
 import com.kevinxu.remaidata.ui.navigation.Route
 import com.kevinxu.remaidata.ui.scores.PullToSync
@@ -268,7 +269,7 @@ private fun Next(charts: List<Suggestion>?, color: Color, sides: PaddingValues) 
                 end = sides.calculateEndPadding(direction) + PageMargin,
             ),
             horizontalArrangement = Arrangement.spacedBy(JacketGap),
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier.padding(top = 12.dp).ownSwipes(),
         ) {
             if (charts == null) {
                 items(GOAL_SIZE) { Jacket(null, color, Modifier.width(JacketSize)) }
@@ -459,6 +460,7 @@ private fun Strip(title: String, songs: List<Song>, sides: PaddingValues) {
                 end = sides.calculateEndPadding(direction) + PageMargin,
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.ownSwipes(),
         ) {
             items(songs, key = { it.id }) { StripSong(it, Modifier.width(104.dp)) }
         }
